@@ -342,10 +342,18 @@ nav.qb .plus i{width:60px;height:60px;border-radius:50%;background:var(--brand);
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import { getAI, getGenerativeModel, GoogleAIBackend } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-ai.js";
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app-check.js";
+const RECAPTCHA_SITE_KEY="6Lft20IuAAAAAFxAyAJ-fWbx7vzO9NqZeHh0VgSd";
 try{
   const app=initializeApp({apiKey:"AIzaSyDQ4sEfQaLjZv_K_RrsiRGHcMN6br2N7xU",authDomain:"ali-auto-rice-mill.firebaseapp.com",projectId:"ali-auto-rice-mill",storageBucket:"ali-auto-rice-mill.firebasestorage.app",messagingSenderId:"310184357503",appId:"1:310184357503:web:ea0c39beffa25a88ad994a"},'ai');
-  const model=getGenerativeModel(getAI(app,{backend:new GoogleAIBackend()}),{model:'gemini-2.5-flash',generationConfig:{responseMimeType:'application/json',temperature:0}});
-  window.aiRead=async(prompt,b64)=>{const r=await model.generateContent([prompt,{inlineData:{mimeType:'image/jpeg',data:b64}}]);return r.response.text()};
+  if(RECAPTCHA_SITE_KEY)initializeAppCheck(app,{provider:new ReCaptchaEnterpriseProvider(RECAPTCHA_SITE_KEY),isTokenAutoRefreshEnabled:true});
+  const ai=getAI(app,{backend:new GoogleAIBackend()});
+  const mk=n=>getGenerativeModel(ai,{model:n,generationConfig:{responseMimeType:'application/json',temperature:0}});
+  const MODELS=['gemini-3.8-flash','gemini-3.5-flash-lite','gemini-4-hydrogen'];
+  window.aiRead=async(prompt,b64)=>{let last;
+    for(const n of MODELS){try{const r=await mk(n).generateContent([prompt,{inlineData:{mimeType:'image/jpeg',data:b64}}]);return r.response.text()}
+      catch(e){last=e;const m=String((e&&e.message)||'');if(/app.?check|App Check|401|403/i.test(m))break;}}
+    throw last};
 }catch(e){console.error(e)}
 </script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -984,10 +992,11 @@ function photoSheet(){
   open(hd('📷 ছবি থেকে এন্ট্রি')+`<div class="f">
    ${sel('phT','কী হিসেবে এন্ট্রি হবে',[['purchase','ক্রয়'],['sale','বিক্রি'],['payin','টাকা পেলাম'],['payout','টাকা দিলাম']],'purchase')}
    ${inp('phD','তারিখ (ছবিতে না থাকলে এটা বসবে)',today(),'date')}
-   <label class="full btn pr" style="position:relative;min-height:60px;font-size:17px;color:#fff">📷 ছবি তুলুন বা বাছুন (একাধিক দেওয়া যাবে)<input type="file" id="phF" accept="image/*" multiple style="position:absolute;inset:0;opacity:0;cursor:pointer"></label>
-   <div class="hint" id="phN">খাতার পাতা সোজা করে, আলোতে, পুরো পাতা ফ্রেমে রেখে ছবি তুলুন।</div></div>
+   <label class="btn pr" style="position:relative;min-height:64px;font-size:17px;color:#fff">📷 ক্যামেরা<input type="file" id="phC" accept="image/*" capture="environment" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label>
+   <label class="btn" style="position:relative;min-height:64px;font-size:17px">🖼 গ্যালারি<input type="file" id="phF" accept="image/*" multiple style="position:absolute;inset:0;opacity:0;cursor:pointer"></label>
+   <div class="hint" id="phN">খাতার পাতা সোজা করে, আলোতে, পুরো পাতা ফ্রেমে রেখে ছবি তুলুন। একটা পড়া শেষ হলে "আরও ছবি" দিয়ে পরের পাতা তুলতে পারবেন।</div></div>
    <div class="err" id="phMsg"></div><div id="phR"></div>`);
-  $('#phF').onchange=e=>phRead([...e.target.files]);
+  $('#phF').onchange=e=>{phRead([...e.target.files]);e.target.value=''};$('#phC').onchange=e=>{phRead([...e.target.files]);e.target.value=''};
 }
 function phPrompt(type){
   const items=Object.values(S.items).filter(i=>i.active!==0).map(i=>i.name).join(' | ');
@@ -1017,7 +1026,7 @@ async function phRead(files){
         const q=n(e.qty),am=n(e.amount),rt=n(e.rate)||(q&&am?Math.round(am/q*100)/100:0);
         PH.push({on:true,date:dt,party:p?p.name:String(e.party||''),newP:!p&&!!e.party,itemId:it?it.id:'',itemRaw:String(e.item||''),bags:q,rate:rt,amt:am||(q&&rt?q*rt:0),paid:n(e.paid),note:String(e.note||'').replace(/^null$/,'')});
       }
-    }catch(x){console.error(x);const c=String(x&&(x.code||x.message)||'');msg(/not.?enabled|PERMISSION|403|api-not-enabled|ai\/|firebasevertexai/i.test(c)?'Firebase-এ AI চালু করা হয়নি। Firebase → AI Logic → Get started → Gemini Developer API চালু করুন।':/quota|429|RESOURCE_EXHAUSTED/i.test(c)?'আজকের ফ্রি সীমা শেষ বা অনেক দ্রুত চাওয়া হয়েছে। একটু পরে আবার চেষ্টা করুন।':'ছবি '+(k+1)+' পড়া যায়নি: '+c.slice(0,120))}
+    }catch(x){console.error(x);const c=String(x&&((x.code?x.code+' | ':'')+(x.message||''))||x||'');msg(/not.?enabled|PERMISSION|403|api-not-enabled|ai\/|firebasevertexai/i.test(c)?'AI-তে ঢোকা যাচ্ছে না: '+c.slice(0,400):/quota|429|RESOURCE_EXHAUSTED/i.test(c)?'আজকের ফ্রি সীমা শেষ বা অনেক দ্রুত চাওয়া হয়েছে। একটু পরে আবার চেষ্টা করুন।':'ছবি '+(k+1)+' পড়া যায়নি: '+c.slice(0,400))}
   }
   $('#phN').textContent=PH.length?`${PH.length}টি এন্ট্রি পাওয়া গেছে। মিলিয়ে দেখে ঠিক করুন, তারপর সেভ করুন।`:'কোনো এন্ট্রি পাওয়া যায়নি।';
   phDraw();
@@ -1034,8 +1043,8 @@ function phDraw(){
     :`<label>টাকা<input type="number" inputmode="decimal" data-phk="amt" value="${esc(r.amt||r.paid||'')}"></label>`}
     <label>তারিখ<input type="date" data-phk="date" value="${esc(r.date)}"></label>
     <label class="full">নোট<input data-phk="note" value="${esc(r.note)}"></label>
-   </div></div>`).join('')+(PH.length?`<div class="foot" style="position:sticky;bottom:0;background:#fff;padding:8px 0"><button class="btn" id="phMore">+ আরও ছবি</button><button class="btn pr" id="phSave">সব সেভ করুন (${PH.filter(r=>r.on).length}টি)</button></div>`:'');
-  if($('#phSave'))$('#phSave').onclick=phSave;if($('#phMore'))$('#phMore').onclick=()=>$('#phF').click();
+   </div></div>`).join('')+(PH.length?`<div class="foot" style="position:sticky;bottom:0;background:#fff;padding:8px 0"><button class="btn" id="phMore">📷 আরও ছবি</button><button class="btn pr" id="phSave">সব সেভ করুন (${PH.filter(r=>r.on).length}টি)</button></div>`:'');
+  if($('#phSave'))$('#phSave').onclick=phSave;if($('#phMore'))$('#phMore').onclick=()=>$('#phC').click();
 }
 document.addEventListener('input',e=>{const c=e.target.closest('[data-phi]');if(!c||!e.target.dataset.phk)return;const r=PH[+c.dataset.phi],k=e.target.dataset.phk;
   r[k]=e.target.type==='checkbox'?e.target.checked:e.target.type==='number'?(+e.target.value||0):e.target.value;
