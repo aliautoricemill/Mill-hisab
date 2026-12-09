@@ -207,10 +207,10 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
     <select id="dP" aria-label="সময়"></select>
     <input type="date" id="dF" aria-label="শুরুর তারিখ">
     <input type="date" id="dT" aria-label="শেষ তারিখ">
-    <select id="dD" aria-label="ড্রায়ার"></select>
+    <select id="dD" aria-label="ড্রায়ার" style="display:none"></select>
     <input class="q" type="search" id="dQ" placeholder="ধানের নাম দিয়ে খুঁজুন (যেমন: মিনিকেট)" autocomplete="off">
   </div>
-  <div style="display:flex;gap:8px;margin-bottom:10px"><button class="btn" id="dMan" style="flex:1">ড্রায়ারের তালিকা</button><button class="btn pr" id="dPdf" style="flex:1">PDF / প্রিন্ট</button></div>
+  <div style="display:flex;gap:8px;margin-bottom:10px"><button class="btn" id="dMan" style="display:none">ড্রায়ারের তালিকা</button><button class="btn pr" id="dPdf" style="flex:1">PDF / প্রিন্ট</button></div>
   <div id="dImp"></div><div class="mini" id="dS" style="margin-bottom:12px"></div>
   <h3 style="font-size:17px;margin:4px 0 8px">ধান অনুযায়ী</h3>
   <div class="dcat" id="dCat"></div>
@@ -694,7 +694,7 @@ function txForm(type,t={}){
   h+=tr?inp('fMemo','মেমো নং',memoNo,'text'):type==='dryer'?inp('fSn','ব্যাচ / সিরিয়াল নং',nextSn,'text'):'<span></span>';
   if(hasP)h+=`<label class="full">${custL?'ক্রেতার নাম':'বিক্রেতার নাম'} (নতুন নাম লিখলে পার্টি তৈরি হবে)<div class="cb sg" data-src="party"><input id="fParty" class="sgi" type="search" autocomplete="off" placeholder="নাম লিখুন বা তালিকা থেকে বাছুন" value="${esc(pname(t))}"><div class="dd"></div></div></label>${!pname(t)?`<div class="chips full" style="margin:-2px 0 0">${recentParties(type).map(p=>`<button type="button" class="chip" data-fp="${esc(p.name)}" style="min-height:34px;font-size:14px">${esc(p.name)}</button>`).join('')}</div>`:''}<div class="hint" id="pBal"></div>`;
   if(type==='adj')h+=sel('fDir','কী করবেন',[['plus','স্টক বাড়ানো (+)'],['minus','স্টক কমানো (−)']],t.dir||'plus','full');
-  if(type==='mill')h+=sel('fDryer','কোন ড্রায়ার থেকে উৎপাদন',[['','ড্রায়ার বাছুন'],...DR],t.dryer||'','full');
+  if(type==='mill')h+=`<input type="hidden" id="fDryer" value="${esc(t.dryer||'')}">`;
   if(lt){
     h+=`<div class="lines" id="lines">${(t.lines?.length?t.lines:[{}]).map(l=>lineHTML(l,kinds,!tr,keep)).join('')}</div>
     <button type="button" class="btn full" id="addLn" style="grid-column:1/-1;justify-content:center">+ আরেকটি আইটেম</button>`;
@@ -703,7 +703,7 @@ function txForm(type,t={}){
   if(tr)h+=inp('fDisc','ছাড় (৳)',t.disc||'')+inp('fPaid',type==='sale'?'নগদ পেলাম (৳)':type==='sret'?'নগদ ফেরত দিলাম (৳)':'নগদ দিলাম (৳)',t.paid||'')+`<div class="totbox"><div class="row2"><span>মোট</span><b class="num" id="gT">৳ 0</b></div><div class="row2"><span>বাকি</span><b class="num" id="gD">৳ 0</b></div></div>`;
   if(type==='dryer'){
     h+='<h4 class="full" style="margin:6px 0 0;color:var(--brand)">১. ধান ঢালা</h4>';
-    h+=sel('fDryer','কোন ড্রায়ার',DR,t.dryer||(DR[0]||[''])[0]);
+    h+=`<input type="hidden" id="fDryer" value="${esc(t.dryer||'')}">`;
     h+=`<label class="full">কী ধান${itemCombo(['dhan'],t.itemId,'id="fItem"','ধানের নাম খুঁজুন / বাছুন')}</label>`+inp('fBags','কত বস্তা ঢালা হলো',t.bags||'')+inp('fRate','প্রতি বস্তার দাম (৳)',t.rate||'')+inp('fVal','মোট কত টাকার ধান (৳)',t.bags&&t.rate?Math.round(t.bags*t.rate*100)/100:'','number','full')+'<div class="hint" id="stHint"></div>';
     h+='<h4 class="full" style="margin:10px 0 0;color:var(--brand)">২. উৎপাদন <small style="font-weight:400;color:var(--mute)">(পরে দিলেও হবে)</small></h4>';
     h+=inp('fODate','উৎপাদনের তারিখ',t.outDate||'','date')+'<span></span>';
@@ -757,7 +757,7 @@ function txForm(type,t={}){
       o.lines=[...document.querySelectorAll('#lines .ln')].map(r=>{const l={itemId:r.querySelector('[data-k=item]').value,bags:+r.querySelector('[data-k=bags]').value||0,rate:+(r.querySelector('[data-k=rate]')?.value)||0};const a=r.querySelector('[data-k=amt]');if(a)l.amt=+a.value||0;return l}).filter(l=>l.itemId||l.bags||l.amt);
       if(!o.lines.length||o.lines.some(l=>!l.itemId||!l.bags))return er('প্রতিটি লাইনে আইটেম ও পরিমাণ দিন');
       o.lines.forEach(l=>l.name=iname(l.itemId));
-      if(type==='mill'){o.dryer=val('fDryer');if(!o.dryer&&DR.length)return er('কোন ড্রায়ার থেকে উৎপাদন, সেটা বাছুন')}
+      if(type==='mill'){o.dryer=val('fDryer')}
       if(type==='adj')o.dir=val('fDir');
     }
     if(tr){o.disc=num('fDisc');o.paid=num('fPaid');if(o.paid>ttotal(o)+0.01)return er('নগদ টাকা মোটের চেয়ে বেশি হতে পারে না')}
@@ -785,7 +785,7 @@ function txView(id){
   let h=hd(TY[t.type].n+(t.memo?' #'+esc(t.memo):''))+'<div class="dt card">';
   h+=`<div class="row2"><span>তারিখ</span><b>${fd(t.date)}</b></div>`;
   if(t.partyId)h+=`<div class="row2"><span>পার্টি</span><b>${esc(pname(t))}</b></div>`;
-  if(t.type==='dryer'){const g=outGroups(t);h+=`${t.sn?`<div class="row2"><span>ব্যাচ / সিরিয়াল</span><b>#${esc(t.sn)}</b></div>`:''}<div class="row2"><span>ড্রায়ার</span><b>${esc(t.dryer||'')}</b></div><div class="row2"><span>ধান</span><b>${esc(iname(t.itemId))}</b></div><div class="row2"><span>ঢালা</span><b class="num">${esc(qtyTxt(t))}</b></div><div class="row2"><span>প্রতি বস্তার দাম</span><b class="num">${tk(t.rate)}</b></div><div class="row2 big"><span>মোট টাকার ধান</span><b class="num">${tk((+t.bags||0)*(+t.rate||0))}</b></div>
+  if(t.type==='dryer'){const g=outGroups(t);h+=`${t.sn?`<div class="row2"><span>ব্যাচ / সিরিয়াল</span><b>#${esc(t.sn)}</b></div>`:''}${t.dryer?`<div class="row2"><span>ড্রায়ার</span><b>${esc(t.dryer)}</b></div>`:''}<div class="row2"><span>ধান</span><b>${esc(iname(t.itemId))}</b></div><div class="row2"><span>ঢালা</span><b class="num">${esc(qtyTxt(t))}</b></div><div class="row2"><span>প্রতি বস্তার দাম</span><b class="num">${tk(t.rate)}</b></div><div class="row2 big"><span>মোট টাকার ধান</span><b class="num">${tk((+t.bags||0)*(+t.rate||0))}</b></div>
    <h4 style="margin:12px 0 4px;color:var(--brand)">উৎপাদন ${t.outDate?'· '+fd(t.outDate):''}</h4>${(t.out||[]).length?(t.out.map(l=>`<div class="row2"><span>${esc(lname(l))}</span><b class="num">${f(l.bags)} ${esc(unit(l.itemId))}</b></div>`).join('')+(g.chal&&t.rate?`<div class="row2"><span>প্রতি বস্তা চালে ধানের দাম</span><b class="num">${tk(t.bags*t.rate/g.chal)}</b></div>`:'')):'<div class="row2"><span>এখনো উৎপাদন দেওয়া হয়নি</span><b></b></div>'}`}
   if(t.type==='adj')h+=`<div class="row2"><span>ধরন</span><b>${t.dir==='minus'?'স্টক কমানো (−)':'স্টক বাড়ানো (+)'}</b></div>`;
   if(t.type==='exp')h+=`<div class="row2"><span>খাত</span><b>${esc(t.cat)}</b></div>`;
@@ -814,29 +814,47 @@ function partyView(id){
   <div class="row2 big"><span>${B>0.5?'আমি পাবো':B<-0.5?'আমি দেবো':'বাকি'}</span><b class="num ${B>0.5?'pos':B<-0.5?'neg':''}">${tk(Math.abs(B))}</b></div></div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="btn" data-pnew="sale" data-pid="${esc(id)}">+ বিক্রি</button><button class="btn" data-pnew="purchase" data-pid="${esc(id)}">+ ক্রয়</button><button class="btn" data-pnew="payin" data-pid="${esc(id)}">টাকা পেলাম</button><button class="btn" data-pnew="payout" data-pid="${esc(id)}">টাকা দিলাম</button></div>
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px 0 8px"><h3 style="font-size:17px;margin:0">তারিখ অনুযায়ী লেনদেন ও ব্যালেন্স</h3>
-   <select id="plP" data-pl="${esc(id)}" style="width:auto;min-height:38px"><option value="m1">এই মাস</option><option value="m3" selected>৩ মাস</option><option value="m6">৬ মাস</option><option value="y1">১ বছর</option><option value="all">শুরু থেকে</option></select></div>
+   <select id="plP" data-pl="${esc(id)}" style="width:auto;min-height:38px"><option value="m1">এই মাস</option><option value="m3" selected>৩ মাস</option><option value="m6">৬ মাস</option><option value="y1">১ বছর</option><option value="all">শুরু থেকে</option><option value="cus">তারিখ বাছুন</option></select></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px"><label style="font-size:13px">শুরুর তারিখ<input type="date" id="plF" data-pl="${esc(id)}"></label><label style="font-size:13px">শেষ তারিখ<input type="date" id="plT" data-pl="${esc(id)}"></label></div>
+  <div class="chips" id="plTy" data-pl="${esc(id)}" style="margin-bottom:6px"></div>
+  <select id="plI" data-pl="${esc(id)}" style="margin-bottom:8px"></select>
   <div id="plL"></div>
   <div class="foot" style="flex-wrap:wrap"><button class="btn" data-edp="${esc(id)}">পার্টি এডিট</button><button class="btn" data-stmt="${esc(id)}">📄 পার্টি স্টেটমেন্ট</button><button class="btn pr" data-shst="${esc(id)}">📤 শেয়ার</button></div>`);
   pLedger(id);
 }
 function pLedger(id){
   const el=$('#plL');if(!el)return;const p=S.parties[id],per=val('plP')||'m3',td=today();
-  const from=per==='all'?'0000':(()=>{const d=new Date();if(per==='m1')d.setDate(1);else d.setMonth(d.getMonth()-(per==='m3'?3:per==='m6'?6:12));return d.toISOString().slice(0,10)})();
+  let from,to;
+  if(per==='cus'){from=val('plF')||'0000';to=val('plT')||td}
+  else{from=per==='all'?'0000':(()=>{const d=new Date();if(per==='m1')d.setDate(1);else d.setMonth(d.getMonth()-(per==='m3'?3:per==='m6'?6:12));return d.toISOString().slice(0,10)})();to=td;
+    $('#plF').value=from==='0000'?'':from;$('#plT').value=to}
   const L=Object.values(S.txn).filter(t=>t.partyId===id).sort((x,y)=>(x.date+(x.ts||'')+x.id).localeCompare(y.date+(y.ts||'')+y.id));
   let bal=popen(p),pre=0;const R=[];
-  for(const t of L){bal+=pdelta(t);if(t.date<from){pre=bal;continue}R.push([t,bal])}
+  for(const t of L){if(t.date>to)break;bal+=pdelta(t);if(t.date<from){pre=bal;continue}R.push([t,bal])}
   if(!L.some(t=>t.date<from))pre=popen(p);
   const bl=v=>`<b class="${v>0.5?'pos':v<-0.5?'neg':''}">${tk(Math.abs(v))}</b><small>${v>0.5?'পাবো':v<-0.5?'দেবো':'শোধ'}</small>`;
-  let h='',cd='',sb=0,sp=0;
-  for(const[t,b]of R.slice().reverse()){
+  const PT=new Set(L.map(t=>t.type)),fty=$('#plTy').dataset.v||'',PI=new Map();for(const t of L)for(const l of t.lines||[])PI.set(l.itemId,lname(l));
+  $('#plTy').innerHTML=[['','সব'],...[...PT].map(k=>[k,TY[k].n])].map(([k,n])=>`<button class="chip ${fty===k?'on':''}" data-plty="${k}">${n}</button>`).join('');
+  const fit=$('#plI').value||'';$('#plI').innerHTML=`<option value="">সব আইটেম</option>`+[...PI.entries()].sort((a,b)=>a[1].localeCompare(b[1])).map(([k,n])=>`<option value="${esc(k)}" ${k===fit?'selected':''}>${esc(n)}</option>`).join('');$('#plI').style.display=PI.size?'':'none';
+  const FR=R.filter(([t])=>(!fty||t.type===fty)&&(!fit||(t.lines||[]).some(l=>l.itemId===fit)));
+  let h='',cd='',sb=0,sp=0;const TS={},IS=new Map();
+  for(const[t]of FR){const x=TS[t.type]||(TS[t.type]={n:0,a:0,q:0,pd:0}),tr=TR.includes(t.type);x.n++;x.a+=tr?ttotal(t):+t.amount||0;if(tr)x.pd+=+t.paid||0;
+    for(const l of (t.lines||[]).filter(l=>!fit||l.itemId===fit)){x.q+=+l.bags||0;const k=t.type+'|'+l.itemId,y=IS.get(k)||{ty:t.type,name:lname(l),u:unit(l.itemId),q:0,a:0};y.q+=+l.bags||0;y.a+=lamt(l);IS.set(k,y)}}
+  const close=R.length?R[R.length-1][1]:pre;
+  for(const[t,b]of FR.slice().reverse()){
     if(t.date!==cd){cd=t.date;h+=`<div class="pld">${fd(t.date)}</div>`}
     const tr=TR.includes(t.type),tot=tr?ttotal(t):0,pd=tr?+t.paid||0:+t.amount||0;sb+=tot;sp+=pd;
     h+=`<div class="plr" data-tx="${esc(t.id)}"><div class="pl1"><b style="color:${TY[t.type].c}">${esc(TY[t.type].n)}${t.memo?' #'+esc(t.memo):''}</b>${t.lines?`<small>${esc(t.lines.map(l=>lname(l)+' '+f(l.bags)+' '+unit(l.itemId)+(+l.rate?' × '+f(l.rate):'')).join(', '))}</small>`:''}${t.note?`<small>${esc(t.note)}</small>`:''}</div>
      <div class="pl2">${tr?`<span>বিল ${tk(tot)}</span>`:''}${pd?`<span>${t.type==='sale'||t.type==='payin'?'জমা':t.type==='sret'?'ফেরত':'দেওয়া'} ${tk(pd)}</span>`:''}</div><div class="pl3">${bl(b)}</div></div>`}
-  el.innerHTML=(R.length?`<div class="pls"><span>এই সময়ে বিল <b>${tk(sb)}</b></span><span>জমা/দেওয়া <b>${tk(sp)}</b></span></div>`+h:'<div class="empty">এই সময়ে কোনো লেনদেন নেই</div>')
+  const sumC=`<div class="card" style="margin-bottom:10px"><div class="row2"><span>${from==='0000'?'শুরুর বাকি':fd(from)+'-এর আগের বাকি'}</span>${bl(pre).replace('<small>',' <small>')}</div>
+   ${Object.entries(TS).map(([k,x])=>`<div class="row2"><span style="color:${TY[k].c};font-weight:700">${esc(TY[k].n)} <small style="color:var(--mute);font-weight:400">(${x.n}টি${x.q?' · '+f(x.q)+' বস্তা':''})</small></span><b>${tk(x.a)}</b></div>${x.pd?`<div class="row2" style="font-size:13px;color:var(--mute)"><span>&nbsp;&nbsp;↳ সাথে নগদ ${k==='sale'?'পেলাম':'দিলাম'}</span><span>${tk(x.pd)}</span></div>`:''}`).join('')}
+   <div class="row2 big"><span>${fd(to)} পর্যন্ত ব্যালেন্স</span>${bl(close).replace('<small>',' <small>')}</div></div>
+   ${IS.size?`<details style="margin-bottom:10px"><summary style="cursor:pointer;font-weight:700;padding:6px 0">আইটেম অনুযায়ী (কোন মাল কত)</summary>${[...IS.values()].sort((a,b)=>b.a-a.a).map(y=>`<div class="row2" style="font-size:14px"><span>${esc(TY[y.ty].n)} · ${esc(y.name)} <small style="color:var(--mute)">${f(y.q)} ${esc(y.u)}${y.q?' · গড় '+f(y.a/y.q):''}</small></span><b>${tk(y.a)}</b></div>`).join('')}</details>`:''}`;
+  el.innerHTML=(FR.length?sumC+`<div class="pls"><span>${fd(from==='0000'?(R[0][0].date):from)} — ${fd(to)}</span><span>${FR.length}টি লেনদেন${fty||fit?' (ফিল্টার করা)':''}</span></div>`+h:sumC+'<div class="empty">এই সময়ে এমন কোনো লেনদেন নেই</div>')
    +`<div class="plr" style="background:#f3f6f7;cursor:default"><div class="pl1"><b>${from==='0000'?'শুরুর বাকি':fd(from)+'-এর আগের বাকি'}</b></div><div class="pl2"></div><div class="pl3">${bl(pre)}</div></div>`;
 }
-document.addEventListener('change',e=>{if(e.target.id==='plP')pLedger(e.target.dataset.pl)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-plty]');if(!b)return;const w=$('#plTy');w.dataset.v=b.dataset.plty;pLedger(w.dataset.pl)});
+document.addEventListener('change',e=>{const i=e.target.id;if(i==='plI')pLedger(e.target.dataset.pl);if(i==='plP')pLedger(e.target.dataset.pl);if(i==='plF'||i==='plT'){$('#plP').value='cus';pLedger(e.target.dataset.pl)}});
 function itemForm(i={}){
   open(hd(i.id?'আইটেম এডিট':'নতুন আইটেম')+`<div class="f">${inp('iN','আইটেমের নাম (যেমন: মিনিকেট ধান, ২৮ চাল-২৫ কেজি)',i.name||'','text','full')}${sel('iK','ক্যাটাগরি',Object.entries(KIND),i.kind||'dhan')}${grpSel('item',i.grp||'')}${sel('iU','একক',UNITS.map(u=>[u,u]),i.unit||'বস্তা')}${inp('iO','শুরুর স্টক',i.open||'')}${inp('iSp','বিক্রয় দর (৳/একক)',isp(i)||'')}${inp('iPp','ক্রয় দর (৳/একক)',ipp(i)||'')}${inp('iKg','বস্তার ওজন (কেজি)',i.kg||'')}${sel('iA','অবস্থা',[['1','চালু'],['0','বন্ধ (তালিকায় দেখাবে না)']],String(i.active===0?0:1))}</div><div class="err" id="err"></div>
   ${i.id?`<p style="font-size:13px;color:var(--mute)">বর্তমান স্টক: ${f(stock()[i.id])} ${esc(i.unit||'বস্তা')}। স্টক মেলাতে "স্টক সমন্বয়" এন্ট্রি দিন।</p>`:''}
@@ -1696,7 +1714,7 @@ document.addEventListener('click',async e=>{
   if(g('data-photo'))return photoSheet();
   if(g('data-bulk'))return photoSheet('text');
   if(g('data-bulkm'))return bulkSheet();
-  if(g('data-shst'))return shareStmt(d('shst'));
+  if(g('data-shst')){const f=$('#plF')?.value,t=$('#plT')?.value;return shareStmt(d('shst'),f||'0000',t||'9999')}
   if(g('data-grpm'))return grpManage(d('grpm'));
   if(d('pdftx')){e.stopPropagation();return pdfTx(d('pdftx'))}
   if(g('data-go')){const el=g('data-go'),o={};if(el.dataset.ft!==undefined)o.ft=el.dataset.ft;if(el.dataset.pr!==undefined)o.pr=el.dataset.pr;return go(el.dataset.go,o)}
