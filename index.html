@@ -90,8 +90,8 @@ main{max-width:1000px;margin:auto;padding:14px max(3vw,12px)}
 <main>
 <section class="view on" id="v-home">
   <div class="bal">
-    <div class="r" data-go="parties" data-pr="kreta"><span>পাবো (To Receive)</span><b class="num" id="hRec">৳ 0</b></div>
-    <div class="p" data-go="parties" data-pr="bikreta"><span>দেবো (To Pay)</span><b class="num" id="hPay">৳ 0</b></div>
+    <div class="r" data-go="parties" data-pr="pabo"><span>পাবো (To Receive)</span><b class="num" id="hRec">৳ 0</b></div>
+    <div class="p" data-go="parties" data-pr="debo"><span>দেবো (To Pay)</span><b class="num" id="hPay">৳ 0</b></div>
   </div>
   <div class="tiles">
     <div class="tile" data-go="txn" data-ft="sale"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5"/></svg>বিক্রি তালিকা</div>
@@ -1488,10 +1488,12 @@ function drawTxn(){
 }
 function drawParties(){
   const B=balances(),last={};for(const id in S.txn){const t=S.txn[id];if(t.partyId&&(!last[t.partyId]||t.date>last[t.partyId]))last[t.partyId]=t.date}
-  $('#pRole').innerHTML=[['','সব'],['kreta','ক্রেতা'],['bikreta','বিক্রেতা'],['due','যাদের বাকি আছে'],...grps('party').map(g=>['g:'+g,'📁 '+g])].map(([k,n])=>`<button class="chip ${pRole===k?'on':''}" data-pr="${esc(k)}">${esc(n)}</button>`).join('')+`<button class="chip" data-grpm="party" style="border-style:dashed">⚙ গ্রুপ</button>`;
+  $('#pRole').innerHTML=[['','সব'],['kreta','ক্রেতা'],['bikreta','বিক্রেতা'],['due','যাদের বাকি আছে'],['pabo','যাদের কাছে পাবো'],['debo','যারা পাবে (দেবো)'],...grps('party').map(g=>['g:'+g,'📁 '+g])].map(([k,n])=>`<button class="chip ${pRole===k?'on':''}" data-pr="${esc(k)}">${esc(n)}</button>`).join('')+`<button class="chip" data-grpm="party" style="border-style:dashed">⚙ গ্রুপ</button>`;
   const pq=$('#pq').value.trim().toLowerCase();
-  const PL=Object.values(S.parties).filter(p=>(!pRole||(pRole==='due'?Math.abs(B[p.id])>0.5:pRole.startsWith('g:')?p.grp===pRole.slice(2):(p.role===pRole||p.role==='both')))&&(!pq||(p.name+' '+(p.phone||'')).toLowerCase().includes(pq))).sort((a,b)=>(last[b.id]||'').localeCompare(last[a.id]||'')||a.name.localeCompare(b.name));
-  $('#pList').innerHTML=PL.map(p=>{const v=B[p.id];return`<div class="it" data-party="${esc(p.id)}"><div class="t"><b>${esc(p.name)}</b><span>${p.grp?'📁 '+esc(p.grp)+' · ':''}${last[p.id]?fd(last[p.id]):'কোনো লেনদেন নেই'}${p.phone?' · '+esc(p.phone):''}</span></div>
+  const PL=Object.values(S.parties).filter(p=>(!pRole||(pRole==='pabo'?(B[p.id]||0)>0.5:pRole==='debo'?(B[p.id]||0)<-0.5:pRole==='due'?Math.abs(B[p.id])>0.5:pRole.startsWith('g:')?p.grp===pRole.slice(2):(p.role===pRole||p.role==='both')))&&(!pq||(p.name+' '+(p.phone||'')).toLowerCase().includes(pq))).sort((a,b)=>(last[b.id]||'').localeCompare(last[a.id]||'')||a.name.localeCompare(b.name));
+  if(pRole==='pabo'||pRole==='debo')PL.sort((a,b)=>Math.abs(B[b.id]||0)-Math.abs(B[a.id]||0));
+  const pt=(pRole==='pabo'||pRole==='debo')?`<div class="card" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;background:${pRole==='pabo'?'#e8f6ee':'#fdecea'}"><span><b>${pRole==='pabo'?'যাদের কাছে পাবো':'যারা আমাদের কাছে পাবে'}</b><br><small style="color:var(--mute)">${PL.length} জন</small></span><b class="num ${pRole==='pabo'?'pos':'neg'}" style="font-size:20px">${tk(Math.abs(PL.reduce((s,p)=>s+(B[p.id]||0),0)))}</b></div>`:'';
+  $('#pList').innerHTML=pt+PL.map(p=>{const v=B[p.id];return`<div class="it" data-party="${esc(p.id)}"><div class="t"><b>${esc(p.name)}</b><span>${p.grp?'📁 '+esc(p.grp)+' · ':''}${last[p.id]?fd(last[p.id]):'কোনো লেনদেন নেই'}${p.phone?' · '+esc(p.phone):''}</span></div>
    <div class="a num ${v>0.5?'pos':v<-0.5?'neg':''}">${tk(Math.abs(v))}<small>${v>0.5?'পাবো':v<-0.5?'দেবো':'হিসাব শেষ'}</small></div></div>`}).join('')||'<div class="empty">কোনো পার্টি নেই</div>';
 }
 function drawStock(){
