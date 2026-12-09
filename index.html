@@ -242,7 +242,7 @@ table.tb{width:100%;border-collapse:collapse;font-size:15px}
     <select id="rP" aria-label="সময়"></select>
     <input type="date" id="rF" aria-label="শুরুর তারিখ">
     <input type="date" id="rT" aria-label="শেষ তারিখ">
-    <button class="btn pr" id="rPdf">PDF / প্রিন্ট</button>
+    <button class="btn pr" id="rPdf">PDF / প্রিন্ট</button><button class="btn" id="rShare" style="display:none">📤 শেয়ার</button>
   </div>
   <div class="bar" id="rX" style="grid-template-columns:repeat(3,minmax(0,1fr))"></div>
   <div class="mini" id="rS" style="margin-bottom:12px"></div>
@@ -323,6 +323,10 @@ nav.qb .plus i{width:60px;height:60px;border-radius:50%;background:var(--brand);
 #pv .sig{display:flex;justify-content:space-between;margin-top:70px}#pv .sig span{border-top:1px solid #333;padding-top:4px;width:180px;text-align:center}
 #pv .ft{margin-top:24px;text-align:center;color:#888;font-size:12px}
 #pv small{color:#777}
+.bkp{border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:10px;background:#fff}.bkh{display:flex;gap:8px;align-items:center;margin-bottom:8px}.bkh>b{min-width:20px}
+.bkl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.25fr) 26px;gap:5px;align-items:center;margin-bottom:8px;padding:6px;background:var(--soft);border-radius:10px}.bkl input{min-height:42px;padding:6px 7px;font-size:15px}.bkth{font-size:12px;color:var(--mute);margin-bottom:2px}
+.bkf{display:flex;gap:8px;align-items:end;justify-content:space-between}.bkf label{flex:1;max-width:50%}.bkt{text-align:right;display:flex;flex-direction:column}.bkt b{font-size:17px}
+.ib{border:0;background:none;color:var(--mute);font-size:16px;cursor:pointer;padding:4px}.lk{border:0;background:none;color:var(--pri,#0e5c73);font-weight:700;padding:4px 0 8px;cursor:pointer;font-size:14px}
 .phc{border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:12px;background:#fff}.phc.off{opacity:.45}.phh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
 #gate{position:fixed;inset:0;z-index:35;background:linear-gradient(160deg,#0e5c73,#0a3f4f);display:none;align-items:center;justify-content:center;padding:20px}
 .gbox{background:#fff;border-radius:22px;padding:28px 22px;width:min(400px,100%);text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.3)}.gbox h1{font-size:24px;color:var(--brand);margin:12px 0 4px}.gbox p{color:var(--mute);margin:6px 0 16px}
@@ -595,7 +599,7 @@ const sel=(id,l,opts,v,cl='')=>`<label class="${cl}">${l}<select id="${id}">${op
 const val=id=>$('#'+id)?.value.trim()??'';const num=id=>+($('#'+id)?.value)||0;
 
 function chooser(){
-  open(hd('নতুন এন্ট্রি')+`<button class="btn pr" data-photo style="width:100%;min-height:56px;font-size:17px;margin-bottom:10px">📷 খাতার ছবি থেকে একসাথে অনেক এন্ট্রি</button><button class="btn pr" data-bulk style="width:100%;min-height:56px;font-size:17px;margin-bottom:10px;background:#1f7a4d;border-color:#1f7a4d">📝 বলে বা লিখে একসাথে অনেক এন্ট্রি</button><button class="btn gd" data-voice style="width:100%;min-height:56px;font-size:17px;margin-bottom:12px">🎤 বাংলায় বলে বা লিখে এন্ট্রি দিন</button><div class="types">${Object.entries(TY).map(([k,v])=>`<button data-new="${k}"><span class="dot" style="background:${v.c}">${v.s}</span>${v.n}</button>`).join('')}</div>`);
+  open(hd('নতুন এন্ট্রি')+`<button class="btn pr" data-photo style="width:100%;min-height:56px;font-size:17px;margin-bottom:10px">📷 খাতার ছবি থেকে একসাথে অনেক এন্ট্রি</button><button class="btn pr" data-bulk style="width:100%;min-height:56px;font-size:17px;margin-bottom:10px;background:#1f7a4d;border-color:#1f7a4d">📝 বলে বা লিখে একসাথে অনেক এন্ট্রি</button><button class="btn" data-bulkm style="width:100%;min-height:56px;font-size:17px;margin-bottom:10px;border:2px solid var(--pri,#0e5c73);font-weight:700">📋 একসাথে অনেক এন্ট্রি (হাতে লিখে)</button><button class="btn gd" data-voice style="width:100%;min-height:56px;font-size:17px;margin-bottom:12px">🎤 বাংলায় বলে বা লিখে এন্ট্রি দিন</button><div class="types">${Object.entries(TY).map(([k,v])=>`<button data-new="${k}"><span class="dot" style="background:${v.c}">${v.s}</span>${v.n}</button>`).join('')}</div>`);
 }
 function itemOpts(kinds,keep=new Set()){
   return Object.keys(KIND).filter(k=>kinds.includes(k)).map(k=>{const L=Object.values(S.items).filter(i=>i.kind===k&&(i.active!==0||keep.has(i.id))).sort((a,b)=>a.name.localeCompare(b.name));return L.length?`<optgroup label="${esc(KIND[k])}">${L.map(i=>`<option value="${esc(i.id)}">${esc(i.name)} (${esc(i.unit||'বস্তা')})</option>`).join('')}</optgroup>`:''}).join('');
@@ -774,29 +778,29 @@ function txView(id){
 
 /* ---------- পার্টি ও আইটেম ---------- */
 function partyForm(p={}){
-  open(hd(p.id?'পার্টি এডিট':'নতুন পার্টি')+`<div class="f">${inp('pN','নাম',p.name||'','text','full')}${sel('pR','ধরন',Object.entries(ROLE),p.role||'kreta')}${inp('pPh','ফোন',p.phone||'','tel')}${inp('pAd','ঠিকানা',p.addr||'','text','full')}${inp('pOp','শুরুর বাকি (৳)',p.open||'')}${sel('pOd','শুরুর বাকি কার',[['pabo','আমি পাবো'],['debo','আমি দেবো']],p.openDir||'pabo')}</div><div class="err" id="err"></div>
+  open(hd(p.id?'পার্টি এডিট':'নতুন পার্টি')+`<div class="f">${inp('pN','নাম',p.name||'','text','full')}${sel('pR','ধরন',Object.entries(ROLE),p.role||'kreta')}${grpSel('party',p.grp||'')}${inp('pPh','ফোন',p.phone||'','tel')}${inp('pAd','ঠিকানা',p.addr||'','text','full')}${inp('pOp','শুরুর বাকি (৳)',p.open||'')}${sel('pOd','শুরুর বাকি কার',[['pabo','আমি পাবো'],['debo','আমি দেবো']],p.openDir||'pabo')}</div><div class="err" id="err"></div>
   <div class="foot">${p.id?`<button class="btn dg" data-delp="${esc(p.id)}">মুছুন</button>`:''}<button class="btn" data-close>বাতিল</button><button class="btn pr" id="pSave">সেভ</button></div>`);
   $('#pSave').onclick=async()=>{
     const n=val('pN');if(!n)return $('#err').textContent='নাম দিন';
     const d=findP(n);if(d&&d.id!==p.id)return $('#err').textContent='এই নামে পার্টি আগেই আছে';
-    await put('parties',{...p,id:p.id||uid(),name:n,role:val('pR'),phone:val('pPh'),addr:val('pAd'),open:Math.abs(num('pOp')),openDir:val('pOd')});close();toast('সেভ হয়েছে ✓');
+    await put('parties',{...p,id:p.id||uid(),name:n,role:val('pR'),grp:(v=>v==='__new'?'':v)(val('partyGrp')),phone:val('pPh'),addr:val('pAd'),open:Math.abs(num('pOp')),openDir:val('pOd')});close();toast('সেভ হয়েছে ✓');
   };
 }
 function partyView(id){
   const p=S.parties[id];if(!p)return;const B=balances()[id];
   const L=sortedT().filter(t=>t.partyId===id);
-  open(hd(esc(p.name))+`<div class="card"><div class="row2"><span>ধরন</span><b>${ROLE[p.role]||''}</b></div>${p.phone?`<div class="row2"><span>ফোন</span><b>${esc(p.phone)}</b></div>`:''}${p.addr?`<div class="row2"><span>ঠিকানা</span><b>${esc(p.addr)}</b></div>`:''}
+  open(hd(esc(p.name))+`<button class="btn pr" data-shst="${esc(id)}" style="width:100%;min-height:50px;margin-bottom:10px;font-size:16px">📤 স্টেটমেন্ট শেয়ার করুন (WhatsApp / Messenger / imo)</button><div class="card"><div class="row2"><span>ধরন</span><b>${ROLE[p.role]||''}</b></div>${p.grp?`<div class="row2"><span>গ্রুপ</span><b>${esc(p.grp)}</b></div>`:''}${p.phone?`<div class="row2"><span>ফোন</span><b>${esc(p.phone)}</b></div>`:''}${p.addr?`<div class="row2"><span>ঠিকানা</span><b>${esc(p.addr)}</b></div>`:''}
   <div class="row2 big"><span>${B>0.5?'আমি পাবো':B<-0.5?'আমি দেবো':'বাকি'}</span><b class="num ${B>0.5?'pos':B<-0.5?'neg':''}">${tk(Math.abs(B))}</b></div></div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="btn" data-pnew="sale" data-pid="${esc(id)}">+ বিক্রি</button><button class="btn" data-pnew="purchase" data-pid="${esc(id)}">+ ক্রয়</button><button class="btn" data-pnew="payin" data-pid="${esc(id)}">টাকা পেলাম</button><button class="btn" data-pnew="payout" data-pid="${esc(id)}">টাকা দিলাম</button></div>
   <div class="list">${L.slice(0,150).map(row).join('')||'<div class="empty">কোনো লেনদেন নেই</div>'}</div>
   ${L.length>150?`<p style="font-size:13px;color:var(--mute)">শেষের ১৫০টি দেখানো হচ্ছে (মোট ${L.length}টি)। সব দেখতে স্টেটমেন্ট PDF নিন।</p>`:''}
-  <div class="foot"><button class="btn" data-edp="${esc(id)}">পার্টি এডিট</button><button class="btn pr" data-stmt="${esc(id)}">পার্টি স্টেটমেন্ট</button></div>`);
+  <div class="foot" style="flex-wrap:wrap"><button class="btn" data-edp="${esc(id)}">পার্টি এডিট</button><button class="btn" data-stmt="${esc(id)}">📄 পার্টি স্টেটমেন্ট</button><button class="btn pr" data-shst="${esc(id)}">📤 শেয়ার</button></div>`);
 }
 function itemForm(i={}){
-  open(hd(i.id?'আইটেম এডিট':'নতুন আইটেম')+`<div class="f">${inp('iN','আইটেমের নাম (যেমন: মিনিকেট ধান, ২৮ চাল-২৫ কেজি)',i.name||'','text','full')}${sel('iK','ধরন',Object.entries(KIND),i.kind||'dhan')}${sel('iU','একক',UNITS.map(u=>[u,u]),i.unit||'বস্তা')}${inp('iO','শুরুর স্টক',i.open||'')}${inp('iSp','বিক্রয় দর (৳/একক)',isp(i)||'')}${inp('iPp','ক্রয় দর (৳/একক)',ipp(i)||'')}${inp('iKg','বস্তার ওজন (কেজি)',i.kg||'')}${sel('iA','অবস্থা',[['1','চালু'],['0','বন্ধ (তালিকায় দেখাবে না)']],String(i.active===0?0:1))}</div><div class="err" id="err"></div>
+  open(hd(i.id?'আইটেম এডিট':'নতুন আইটেম')+`<div class="f">${inp('iN','আইটেমের নাম (যেমন: মিনিকেট ধান, ২৮ চাল-২৫ কেজি)',i.name||'','text','full')}${sel('iK','ক্যাটাগরি',Object.entries(KIND),i.kind||'dhan')}${grpSel('item',i.grp||'')}${sel('iU','একক',UNITS.map(u=>[u,u]),i.unit||'বস্তা')}${inp('iO','শুরুর স্টক',i.open||'')}${inp('iSp','বিক্রয় দর (৳/একক)',isp(i)||'')}${inp('iPp','ক্রয় দর (৳/একক)',ipp(i)||'')}${inp('iKg','বস্তার ওজন (কেজি)',i.kg||'')}${sel('iA','অবস্থা',[['1','চালু'],['0','বন্ধ (তালিকায় দেখাবে না)']],String(i.active===0?0:1))}</div><div class="err" id="err"></div>
   ${i.id?`<p style="font-size:13px;color:var(--mute)">বর্তমান স্টক: ${f(stock()[i.id])} ${esc(i.unit||'বস্তা')}। স্টক মেলাতে "স্টক সমন্বয়" এন্ট্রি দিন।</p>`:''}
   <div class="foot">${i.id?`<button class="btn dg" data-deli="${esc(i.id)}">মুছুন</button>`:''}<button class="btn" data-close>বাতিল</button><button class="btn pr" id="iSave">সেভ</button></div>`);
-  $('#iSave').onclick=async()=>{const n=val('iN');if(!n)return $('#err').textContent='নাম দিন';await put('items',{...i,id:i.id||uid(),name:n,kind:val('iK'),unit:val('iU'),open:num('iO'),rate:val('iK')==='dhan'?num('iPp'):num('iSp'),sp:num('iSp'),pp:num('iPp'),kg:num('iKg'),active:+val('iA')});close();toast('সেভ হয়েছে ✓')};
+  $('#iSave').onclick=async()=>{const n=val('iN');if(!n)return $('#err').textContent='নাম দিন';await put('items',{...i,id:i.id||uid(),name:n,kind:val('iK'),grp:(v=>v==='__new'?'':v)(val('itemGrp')),unit:val('iU'),open:num('iO'),rate:val('iK')==='dhan'?num('iPp'):num('iSp'),sp:num('iSp'),pp:num('iPp'),kg:num('iKg'),active:+val('iA')});close();toast('সেভ হয়েছে ✓')};
 }
 
 function itemLedger(id,fr='',to='9999'){
@@ -848,7 +852,7 @@ function pdfItem(id){
 const loadJs=u=>new Promise((r,j)=>{const s=document.createElement('script');s.src=u;s.onload=r;s.onerror=j;document.head.appendChild(s)});
 async function saveFile(name,data){try{const b=data instanceof Blob?data:new Blob([data],{type:/\.json$/.test(name)?'application/json':/\.csv$/.test(name)?'text/csv;charset=utf-8':'application/octet-stream'});const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);return true}catch(e){toast('ফাইল সেভ হয়নি');return false}}
 const pvHead=ttl=>`<h1>${esc(S.cfg.name)}</h1><div class="ad">${esc(S.cfg.addr)}${S.cfg.phone?' · মোবাইল: '+esc(S.cfg.phone):''}</div><div class="ttl">${esc(ttl)}</div>`;
-const fname=s=>String(s||'').replace(/[^\p{L}\p{N} _.-]/gu,'').trim().slice(0,80);
+const fname=s=>String(s||'').replace(/[^\p{L}\p{M}\p{N} _.-]/gu,'').trim().slice(0,80);
 /* পাতা ভাগ: head, টেবিলের হেডার, সারিগুলো, শেষ অংশ */
 function paged(head,thead,rows,tail,first=24,per=30){
   const P=[];let i=0;
@@ -856,7 +860,7 @@ function paged(head,thead,rows,tail,first=24,per=30){
   while(i<rows.length){P.push(`<table>${thead}${rows.slice(i,i+per).join('')}</table>`);i+=per}
   P[P.length-1]+=tail;return P;
 }
-async function pdf(pages,name){
+async function pdf(pages,name,ret){
   if(typeof pages==='string')pages=[pages];
   toast('PDF তৈরি হচ্ছে…',60000);
   try{
@@ -875,8 +879,9 @@ async function pdf(pages,name){
       if(pages.length>3)toast(`PDF তৈরি হচ্ছে… ${k+1}/${pages.length} পাতা`,60000);
     }
     pv.innerHTML='';
+    if(ret){toast('PDF তৈরি হয়েছে',1500);return doc.output('blob')}
     if(await saveFile(name,doc.output('blob')))toast('PDF সেভ হয়েছে। খুলে প্রিন্ট করুন।');
-  }catch(x){toast('PDF তৈরি করা যায়নি')}
+  }catch(x){toast('PDF তৈরি করা যায়নি');return null}
 }
 function pdfTx(id){
   const t=S.txn[id],tr=TR.includes(t.type),p=S.parties[t.partyId],cust=t.type==='sale'||t.type==='payin'||t.type==='sret';
@@ -1132,6 +1137,145 @@ async function phSave(){
   close();toast(`${L.length}টি এন্ট্রি সেভ হয়েছে ✓`);go('txn',ts.length===1?{ft:ts[0]}:{});
 }
 
+/* ---------- 📋 একসাথে অনেক এন্ট্রি (হাতে লিখে) ---------- */
+let BK=null;
+const bkEmptyL=()=>({itemId:'',bags:'',rate:'',amt:''});
+const bkEmptyP=()=>({party:'',lines:[bkEmptyL()],paid:'',note:'',amt:'',cat:(S.cfg.expCats||[])[0]||''});
+function bulkSheet(type='purchase'){
+  BK={type,date:today(),P:[bkEmptyP()]};
+  open(hd('📋 একসাথে অনেক এন্ট্রি')+`<div class="f">
+   ${sel('bkT','ধরন',[['purchase','ক্রয়'],['sale','বিক্রি'],['payin','টাকা পেলাম'],['payout','টাকা দিলাম'],['exp','খরচ']],type)}
+   ${inp('bkD','তারিখ',today(),'date')}</div>
+   <div id="bkB"></div><div class="err" id="bkMsg"></div>
+   <div class="foot" style="position:sticky;bottom:0;background:#fff;padding:8px 0;flex-direction:column;align-items:stretch;gap:8px">
+    <div id="bkSum" style="display:flex;justify-content:space-between;background:#f3f6f7;border-radius:10px;padding:8px 12px;font-size:15px"></div>
+    <button class="btn pr" id="bkSave" style="min-height:50px;font-size:17px">সব সেভ করুন</button></div>`);
+  $('#bkT').onchange=()=>{bkRead();BK.type=val('bkT');bkDraw()};
+  $('#bkSave').onclick=bkSave;bkDraw();
+}
+function bkRead(){
+  if(!BK)return;BK.date=val('bkD')||today();
+  document.querySelectorAll('#bkB [data-bp]').forEach(el=>{const p=BK.P[+el.dataset.bp];if(!p)return;
+    const pi=el.querySelector('[data-bk=party]');if(pi)p.party=pi.value;
+    for(const k of['paid','note','amt','cat']){const x=el.querySelector(`[data-bk=${k}]`);if(x)p[k]=x.value}
+    el.querySelectorAll('[data-bl]').forEach(r=>{const l=p.lines[+r.dataset.bl];if(!l)return;for(const k of['itemId','bags','rate','amt']){const x=r.querySelector(`[data-bk=${k}]`);if(x)l[k]=x.value}})});
+}
+function bkDraw(){
+  const tr=TR.includes(BK.type);
+  $('#bkB').innerHTML=BK.P.map((p,i)=>tr?`<div class="bkp" data-bp="${i}">
+    <div class="bkh"><b>${i+1}</b><div class="cb sg" data-src="party" style="flex:1"><input class="sgi" type="search" autocomplete="off" placeholder="পার্টির নাম লিখুন / বাছুন" data-bk="party" value="${esc(p.party)}"><div class="dd"></div></div>${BK.P.length>1?`<button class="ib" data-bkdelp="${i}" aria-label="মুছুন">✕</button>`:''}</div>
+        ${p.lines.map((l,j)=>`<div class="bkl" data-bl="${j}">${itemCombo(['dhan','chal','palish','khud','other'],l.itemId,'data-bk="itemId"','আইটেম')}<input type="number" inputmode="decimal" data-bk="bags" value="${esc(l.bags)}" placeholder="বস্তা"><input type="number" inputmode="decimal" data-bk="rate" value="${esc(l.rate)}" placeholder="দর"><input type="number" inputmode="decimal" data-bk="amt" value="${esc(l.amt)}" placeholder="টাকা">${p.lines.length>1?`<button class="ib" data-bkdell="${i}:${j}" aria-label="লাইন মুছুন">✕</button>`:'<span></span>'}</div>`).join('')}
+    <button class="lk" data-bkaddl="${i}">+ আইটেম যোগ করুন</button>
+    <div class="bkf"><label>নগদ ${BK.type==='sale'?'পেলাম':'দিলাম'}<input type="number" inputmode="decimal" data-bk="paid" value="${esc(p.paid)}"></label><div class="bkt" data-bktot="${i}"></div></div>
+    <input data-bk="note" placeholder="নোট (ঐচ্ছিক)" value="${esc(p.note)}" style="margin-top:6px"></div>`
+   :`<div class="bkp" data-bp="${i}"><div class="bkh"><b>${i+1}</b><div class="cb sg" data-src="party" style="flex:1"><input class="sgi" type="search" autocomplete="off" placeholder="${BK.type==='exp'?'পার্টি (ঐচ্ছিক)':'পার্টির নাম লিখুন / বাছুন'}" data-bk="party" value="${esc(p.party)}"><div class="dd"></div></div>${BK.P.length>1?`<button class="ib" data-bkdelp="${i}" aria-label="মুছুন">✕</button>`:''}</div>
+    <div class="bkf">${BK.type==='exp'?`<label>খাত<select data-bk="cat">${(S.cfg.expCats||[]).map(c=>`<option ${c===p.cat?'selected':''}>${esc(c)}</option>`).join('')}</select></label>`:''}<label>টাকা<input type="number" inputmode="decimal" data-bk="amt" value="${esc(p.amt)}"></label></div>
+    <input data-bk="note" placeholder="নোট (ঐচ্ছিক)" value="${esc(p.note)}" style="margin-top:6px"></div>`).join('')
+   +`<button class="btn" data-bkaddp style="width:100%;margin:4px 0 8px">+ ${tr?'নতুন পার্টি যোগ করুন':'আরেকটি লাইন'}</button>`;
+  bkCalc();
+}
+const bkN=v=>+v||0;
+function bkCalc(){
+  if(!BK)return;bkRead();const tr=TR.includes(BK.type);let n=0,tq=0,ta=0;
+  BK.P.forEach((p,i)=>{
+    if(tr){let q=0,a=0;for(const l of p.lines){q+=bkN(l.bags);a+=bkN(l.amt)}tq+=q;ta+=a;if(p.party&&a)n++;
+      const el=document.querySelector(`[data-bktot="${i}"]`);if(el){const d=a-bkN(p.paid);el.innerHTML=`<small>মোট ${f(q)} বস্তা</small><b>${tk(a)}</b>${a&&d>0.5?`<small class="neg">বাকি ${tk(d)}</small>`:''}`}}
+    else{ta+=bkN(p.amt);if(bkN(p.amt)&&(p.party||BK.type==='exp'))n++}});
+  $('#bkSum').innerHTML=`<span style="color:var(--mute)">${tr?`${f(tq)} বস্তা`:`${n}টি লাইন`}</span><b>${tk(ta)}</b>`;
+  $('#bkSave').textContent=`সব সেভ করুন (${n}টি${tr?' মেমো':''})`;
+}
+document.addEventListener('input',e=>{const r=e.target.closest('#bkB [data-bl]');if(!r||!BK){if(e.target.closest('#bkB'))bkCalc();return}
+  const k=e.target.dataset.bk,g=s=>r.querySelector(`[data-bk=${s}]`),b=+g('bags').value||0,rt=+g('rate').value||0,a=+g('amt').value||0;
+  if((k==='bags'||k==='rate')&&b&&rt)g('amt').value=Math.round(b*rt*100)/100;
+  if(k==='amt'&&b&&a)g('rate').value=Math.round(a/b*100)/100;
+  if(k==='itemId'&&e.target.value){const pi=+r.closest('[data-bp]').dataset.bp,j=+r.dataset.bl;bkRead();const p=BK.P[pi];const pt=findP(p.party);
+    if(!rt&&pt){const lr=lastRate(BK.type,pt.id,e.target.value);if(lr){g('rate').value=lr;if(b)g('amt').value=Math.round(b*lr*100)/100}}
+    if(j===p.lines.length-1){bkRead();p.lines.push(bkEmptyL());bkDraw();setTimeout(()=>document.querySelector(`[data-bp="${pi}"] [data-bl="${j}"] [data-bk=bags]`)?.focus(),50);return}}
+  bkCalc()});
+document.addEventListener('click',e=>{if(!BK||!e.target.closest('#bkB'))return;const g=k=>e.target.closest('['+k+']');
+  if(g('data-bkaddp')){bkRead();BK.P.push(bkEmptyP());bkDraw();setTimeout(()=>{const L=document.querySelectorAll('#bkB [data-bk=party]');L[L.length-1]?.focus()},50)}
+  else if(g('data-bkaddl')){bkRead();BK.P[+g('data-bkaddl').dataset.bkaddl].lines.push(bkEmptyL());bkDraw()}
+  else if(g('data-bkdelp')){bkRead();BK.P.splice(+g('data-bkdelp').dataset.bkdelp,1);bkDraw()}
+  else if(g('data-bkdell')){bkRead();const[i,j]=g('data-bkdell').dataset.bkdell.split(':').map(Number);BK.P[i].lines.splice(j,1);bkDraw()}});
+async function bkSave(){
+  bkRead();const type=BK.type,tr=TR.includes(type),msg=m=>{$('#bkMsg').textContent=m};const out=[];
+  for(const[i,p]of BK.P.entries()){
+    if(tr){const L=p.lines.filter(l=>l.itemId||bkN(l.bags)||bkN(l.amt));if(!L.length&&!p.party)continue;
+      if(!p.party.trim())return msg(`পার্টি ${i+1}: নাম দিন`);
+      for(const l of L){if(!l.itemId)return msg(`পার্টি ${i+1}: আইটেম তালিকা থেকে বাছুন`);if(!bkN(l.bags))return msg(`পার্টি ${i+1} · ${iname(l.itemId)}: বস্তা দিন`);if(!bkN(l.amt))return msg(`পার্টি ${i+1} · ${iname(l.itemId)}: দর বা টাকা দিন`)}
+      if(!L.length)return msg(`পার্টি ${i+1}: অন্তত একটি আইটেম দিন`);out.push({p,L})}
+    else{if(!bkN(p.amt)&&!p.party)continue;if(!p.party.trim()&&type!=='exp')return msg(`লাইন ${i+1}: পার্টির নাম দিন`);if(!bkN(p.amt))return msg(`লাইন ${i+1}: টাকা দিন`);out.push({p})}}
+  if(!out.length)return msg('কিছু লেখা হয়নি');
+  let memo=Object.values(S.txn).filter(x=>x.type===type).reduce((m,x)=>Math.max(m,parseInt(x.memo)||0),0);
+  for(const{p,L}of out){
+    let pt=null;if(p.party.trim()){pt=findP(p.party);if(!pt){pt={id:uid(),name:p.party.trim(),role:type==='sale'||type==='payin'?'kreta':'bikreta',phone:'',addr:'',open:0,openDir:'pabo'};await put('parties',pt)}}
+    const o={id:uid(),type,date:BK.date,ts:new Date().toISOString(),partyId:pt?pt.id:'',partyName:pt?pt.name:'',note:p.note||''};
+    if(tr){o.memo=String(++memo);o.lines=L.map(l=>({itemId:l.itemId,name:iname(l.itemId),bags:bkN(l.bags),rate:bkN(l.rate)||Math.round(bkN(l.amt)/bkN(l.bags)*100)/100,amt:bkN(l.amt)}));o.disc=0;const T=o.lines.reduce((s,l)=>s+l.amt,0);o.paid=Math.min(bkN(p.paid),T)}
+    else{o.amount=bkN(p.amt);if(type==='exp')o.cat=p.cat||(S.cfg.expCats||[])[0]||''}
+    await put('txn',o);
+  }
+  BK=null;close();toast(`${out.length}টি এন্ট্রি সেভ হয়েছে ✓`);go('txn',{ft:type});
+}
+
+/* ---------- গ্রুপ (আইটেম ও পার্টি) ---------- */
+const GK={item:['itemGroups','items','আইটেম গ্রুপ'],party:['partyGroups','parties','পার্টি গ্রুপ']};
+const grps=k=>S.cfg[GK[k][0]]||[];
+function grpSel(k,v){const G=grps(k);return`<label>গ্রুপ<select id="${k}Grp"><option value="">— কোনো গ্রুপ নেই —</option>${G.map(g=>`<option ${g===v?'selected':''}>${esc(g)}</option>`).join('')}${v&&!G.includes(v)?`<option selected>${esc(v)}</option>`:''}<option value="__new">+ নতুন গ্রুপ…</option></select></label>`}
+document.addEventListener('change',async e=>{const s=e.target;if(!(s.id==='itemGrp'||s.id==='partyGrp')||s.value!=='__new')return;
+  const n=(prompt('নতুন গ্রুপের নাম')||'').trim();const k=s.id==='itemGrp'?'item':'party';
+  if(!n){s.value='';return}if(!grps(k).includes(n))await putCfg({...S.cfg,[GK[k][0]]:[...grps(k),n]});
+  const o=document.createElement('option');o.textContent=n;s.insertBefore(o,s.lastElementChild);s.value=n});
+function grpManage(k){
+  const[ck,col,title]=GK[k],cnt=g=>Object.values(S[col]).filter(x=>x.grp===g).length;
+  open(hd(title)+`<p style="margin:0 0 10px;color:var(--mute);font-size:14px">নাম বদলালে ওই গ্রুপের সব ${k==='item'?'আইটেম':'পার্টি'} নতুন নামে চলে যাবে। মুছলে তারা গ্রুপ ছাড়া হয়ে যাবে, কিন্তু মুছে যাবে না।</p>
+   <div id="gL">${grps(k).map((g,i)=>`<div class="gr" style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><input data-gi="${i}" value="${esc(g)}" style="flex:1"><small style="color:var(--mute);white-space:nowrap">${cnt(g)}টি</small><button class="btn dg" data-gdel="${i}" style="min-height:40px;padding:0 12px">মুছুন</button></div>`).join('')||'<div class="empty">এখনো কোনো গ্রুপ নেই</div>'}</div>
+   <div style="display:flex;gap:8px;margin-top:6px"><input id="gNew" placeholder="নতুন গ্রুপের নাম" style="flex:1"><button class="btn" id="gAdd">যোগ</button></div>
+   <div class="err" id="err"></div><div class="foot"><button class="btn" data-close>বন্ধ</button><button class="btn pr" id="gSave">সেভ</button></div>`);
+  const del=new Set();
+  $('#gL').onclick=e=>{const b=e.target.closest('[data-gdel]');if(!b)return;const i=+b.dataset.gdel;del.add(i);b.closest('.gr').style.display='none'};
+  $('#gAdd').onclick=async()=>{const n=val('gNew');if(!n)return;if(grps(k).includes(n))return $('#err').textContent='এই নামে গ্রুপ আছে';await gSave(false);await putCfg({...S.cfg,[ck]:[...grps(k),n]});grpManage(k)};
+  async function gSave(cl=true){
+    const old=grps(k),nw=[],ren={};
+    old.forEach((g,i)=>{if(del.has(i)){ren[g]='';return}const n=(document.querySelector(`[data-gi="${i}"]`)?.value||'').trim()||g;if(n!==g)ren[g]=n;if(!nw.includes(n))nw.push(n)});
+    for(const x of Object.values(S[col]))if(x.grp&&x.grp in ren)await put(col,{...x,grp:ren[x.grp]});
+    await putCfg({...S.cfg,[ck]:nw});if(cl){close();toast('সেভ হয়েছে ✓')}
+  }
+  $('#gSave').onclick=()=>gSave();
+}
+
+/* ---------- পার্টি স্টেটমেন্ট শেয়ার (WhatsApp / Messenger / imo) ---------- */
+function stmtPages(id,a='0000',b='9999'){
+  const p=S.parties[id],r=partyStmt(id,a,b);
+  const head=pvHead('পার্টি স্টেটমেন্ট')+`<div class="meta"><div>${esc(r.sub||'')}</div><div>${a==='0000'?'শুরু থেকে':fd(a)} — ${b==='9999'?fd(today()):fd(b)}</div></div><div class="ps">${r.sum.map(([k,v])=>`<span>${esc(k)}: <b>${esc(v)}</b></span>`).join('')}</div>`;
+  return{pages:paged(head,r.th,r.rows,'<div class="sig"><span>পার্টির স্বাক্ষর</span><span>কর্তৃপক্ষের স্বাক্ষর</span></div>',20,26),name:fname(`স্টেটমেন্ট-${p.name}-${today()}`)+'.pdf'};
+}
+function stmtText(id){
+  const p=S.parties[id],B=balances()[id]||0,L=sortedT().filter(t=>t.partyId===id).slice(0,5);
+  return `${S.cfg.name}${S.cfg.phone?' ('+S.cfg.phone+')':''}\nপার্টি: ${p.name}\nতারিখ: ${fd(today())}\n\nশেষ লেনদেন:\n${L.map(t=>`${fd(t.date)} · ${TY[t.type].n}${t.memo?' #'+t.memo:''} · ৳${f(TR.includes(t.type)?ttotal(t):+t.amount||0)}`).join('\n')||'—'}\n\n${B>0.5?'আপনার কাছে আমাদের পাওনা':B<-0.5?'আমাদের কাছে আপনার পাওনা':'হিসাব'}: ৳${f(Math.abs(B))}${Math.abs(B)<=0.5?' (পরিশোধ)':''}`;
+}
+async function shareStmt(id,a,b){
+  const p=S.parties[id];if(!p)return;const{pages,name}=stmtPages(id,a,b);
+  const blob=await pdf(pages,name,true);const text=stmtText(id);
+  if(blob){const file=new File([blob],name,{type:'application/pdf'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'পার্টি স্টেটমেন্ট — '+p.name,text});return}catch(x){if(x&&x.name==='AbortError')return}}}
+  if(navigator.share){try{await navigator.share({title:'পার্টি স্টেটমেন্ট',text});return}catch(x){if(x&&x.name==='AbortError')return}}
+  const ph=String(p.phone||'').replace(/\D/g,'').replace(/^0/,'880');
+  window.open('https://wa.me/'+(ph||'')+'?text='+encodeURIComponent(text),'_blank');
+}
+
+/* ---------- ক্যাটাগরি / গ্রুপ অনুযায়ী বিক্রি-ক্রয় ---------- */
+function catRep(ty,by,a,b){
+  const G=new Map();let tot=0,tq=0;
+  for(const id in S.txn){const t=S.txn[id];if(t.type!==ty||t.date<a||t.date>b||!t.lines)continue;
+    for(const l of t.lines){const it=S.items[l.itemId],g=by==='grp'?(it?.grp||'(গ্রুপ ছাড়া)'):(it?(KIND[it.kind]||'অন্যান্য'):'অন্যান্য');
+      if(!G.has(g))G.set(g,{q:0,a:0,n:new Set(),items:new Map(),u:new Set()});const x=G.get(g),q=+l.bags||0,am=lamt(l);x.q+=q;x.u.add(unit(l.itemId));x.a+=am;x.n.add(t.id);
+      const r=x.items.get(l.itemId)||{name:lname(l),u:unit(l.itemId),q:0,a:0};r.q+=q;r.a+=am;x.items.set(l.itemId,r);tot+=am;tq+=q}}
+  const rows=[];for(const[g,x]of[...G.entries()].sort((p,q)=>q[1].a-p[1].a)){
+    const u1=x.u.size===1?[...x.u][0]:'';rows.push(`<tr class="gh"><td>${esc(g)}<br><small>${x.n.size}টি মেমো · ${tot?Math.round(x.a/tot*100):0}%</small></td><td class="n">${u1?f(x.q)+' '+esc(u1):'<small>বিভিন্ন একক</small>'}</td><td class="n">${u1&&x.q?f(x.a/x.q):''}</td><td class="n">${tk(x.a)}</td></tr>`);
+    for(const[iid,r]of[...x.items.entries()].sort((p,q)=>q[1].a-p[1].a))rows.push(`<tr data-item="${esc(iid)}"><td style="padding-left:20px">${esc(r.name)}</td><td class="n">${f(r.q)} ${esc(r.u)}</td><td class="n">${r.q?f(r.a/r.q):''}</td><td class="n">${tk(r.a)}</td></tr>`)}
+  return{sum:[[by==='grp'?'গ্রুপ':'ক্যাটাগরি',G.size],['মোট টাকা',tk(tot)]],th:`<tr><th>${by==='grp'?'গ্রুপ':'ক্যাটাগরি'} / আইটেম</th><th class="n">পরিমাণ</th><th class="n">গড় দর</th><th class="n">টাকা</th></tr>`,rows,sub:(ty==='sale'?'বিক্রি':'ক্রয়')+' · '+(by==='grp'?'আইটেম গ্রুপ অনুযায়ী':'ক্যাটাগরি অনুযায়ী'),note:by==='grp'&&!(S.cfg.itemGroups||[]).length?'এখনো কোনো আইটেম গ্রুপ বানানো হয়নি। "আইটেম ও স্টক" পাতার "গ্রুপ" বোতাম থেকে গ্রুপ বানিয়ে আইটেমে বসান।':''};
+}
+
 /* ---------- পিরিয়ড ---------- */
 const PER=[['all','সব সময়'],['t','আজ'],['w','গত ৭ দিন'],['m','এই মাস'],['lm','গত মাস'],['y','এই বছর'],['c','নিজে বাছাই']];
 function perRange(p){const d=new Date(),Y=d.getFullYear(),M=d.getMonth();switch(p){case't':return[today(),today()];case'w':{const s=new Date(Y,M,d.getDate()-6);return[ymd(s),today()]}case'm':return[ymd(new Date(Y,M,1)),ymd(new Date(Y,M+1,0))];case'lm':return[ymd(new Date(Y,M-1,1)),ymd(new Date(Y,M,0))];case'y':return[ymd(new Date(Y,0,1)),ymd(new Date(Y,11,31))];case'all':return['','']}return null}
@@ -1211,20 +1355,20 @@ function drawTxn(){
 }
 function drawParties(){
   const B=balances(),last={};for(const id in S.txn){const t=S.txn[id];if(t.partyId&&(!last[t.partyId]||t.date>last[t.partyId]))last[t.partyId]=t.date}
-  $('#pRole').innerHTML=[['','সব'],['kreta','ক্রেতা'],['bikreta','বিক্রেতা'],['due','যাদের বাকি আছে']].map(([k,n])=>`<button class="chip ${pRole===k?'on':''}" data-pr="${k}">${n}</button>`).join('');
+  $('#pRole').innerHTML=[['','সব'],['kreta','ক্রেতা'],['bikreta','বিক্রেতা'],['due','যাদের বাকি আছে'],...grps('party').map(g=>['g:'+g,'📁 '+g])].map(([k,n])=>`<button class="chip ${pRole===k?'on':''}" data-pr="${esc(k)}">${esc(n)}</button>`).join('')+`<button class="chip" data-grpm="party" style="border-style:dashed">⚙ গ্রুপ</button>`;
   const pq=$('#pq').value.trim().toLowerCase();
-  const PL=Object.values(S.parties).filter(p=>(!pRole||(pRole==='due'?Math.abs(B[p.id])>0.5:(p.role===pRole||p.role==='both')))&&(!pq||(p.name+' '+(p.phone||'')).toLowerCase().includes(pq))).sort((a,b)=>(last[b.id]||'').localeCompare(last[a.id]||'')||a.name.localeCompare(b.name));
-  $('#pList').innerHTML=PL.map(p=>{const v=B[p.id];return`<div class="it" data-party="${esc(p.id)}"><div class="t"><b>${esc(p.name)}</b><span>${last[p.id]?fd(last[p.id]):'কোনো লেনদেন নেই'}${p.phone?' · '+esc(p.phone):''}</span></div>
+  const PL=Object.values(S.parties).filter(p=>(!pRole||(pRole==='due'?Math.abs(B[p.id])>0.5:pRole.startsWith('g:')?p.grp===pRole.slice(2):(p.role===pRole||p.role==='both')))&&(!pq||(p.name+' '+(p.phone||'')).toLowerCase().includes(pq))).sort((a,b)=>(last[b.id]||'').localeCompare(last[a.id]||'')||a.name.localeCompare(b.name));
+  $('#pList').innerHTML=PL.map(p=>{const v=B[p.id];return`<div class="it" data-party="${esc(p.id)}"><div class="t"><b>${esc(p.name)}</b><span>${p.grp?'📁 '+esc(p.grp)+' · ':''}${last[p.id]?fd(last[p.id]):'কোনো লেনদেন নেই'}${p.phone?' · '+esc(p.phone):''}</span></div>
    <div class="a num ${v>0.5?'pos':v<-0.5?'neg':''}">${tk(Math.abs(v))}<small>${v>0.5?'পাবো':v<-0.5?'দেবো':'হিসাব শেষ'}</small></div></div>`}).join('')||'<div class="empty">কোনো পার্টি নেই</div>';
 }
 function drawStock(){
   const st=stock(),VL=valuation(),sq=$('#sq').value.trim().toLowerCase();
-  $('#sKind').innerHTML=[['','সকল আইটেম'],['dhan','ধান'],['chal','চাল'],['palish','পালিস'],['khud','খুদ'],['other','অন্যান্য'],['off','বন্ধ আইটেম']].map(([k,n])=>`<button class="chip ${sKind===k?'on':''}" data-sk="${k}">${n}</button>`).join('');
-  const IL=Object.values(S.items).filter(i=>(sKind==='off'?i.active===0:i.active!==0&&(!sKind||i.kind===sKind))&&(!sq||i.name.toLowerCase().includes(sq))).sort((a,b)=>Object.keys(KIND).indexOf(a.kind)-Object.keys(KIND).indexOf(b.kind)||a.name.localeCompare(b.name));
-  {const lbl=sKind==='off'?'বন্ধ আইটেম':sKind?'সকল '+KIND[sKind]:'সকল আইটেম';let tv=0;const U={};for(const i of IL){const q=st[i.id]||0,u=i.unit||'বস্তা';U[u]=(U[u]||0)+q;const v=VL[i.id];if(v&&v.v>0&&q>0)tv+=v.v}
+  $('#sKind').innerHTML=[['','সকল আইটেম'],['dhan','ধান'],['chal','চাল'],['palish','পালিস'],['khud','খুদ'],['other','অন্যান্য'],['off','বন্ধ আইটেম'],...grps('item').map(g=>['g:'+g,'📁 '+g])].map(([k,n])=>`<button class="chip ${sKind===k?'on':''}" data-sk="${esc(k)}">${esc(n)}</button>`).join('')+`<button class="chip" data-grpm="item" style="border-style:dashed">⚙ গ্রুপ</button>`;
+  const IL=Object.values(S.items).filter(i=>(sKind==='off'?i.active===0:i.active!==0&&(!sKind||(sKind.startsWith('g:')?i.grp===sKind.slice(2):i.kind===sKind)))&&(!sq||i.name.toLowerCase().includes(sq))).sort((a,b)=>Object.keys(KIND).indexOf(a.kind)-Object.keys(KIND).indexOf(b.kind)||a.name.localeCompare(b.name));
+  {const lbl=sKind==='off'?'বন্ধ আইটেম':sKind.startsWith('g:')?sKind.slice(2):sKind?'সকল '+KIND[sKind]:'সকল আইটেম';let tv=0;const U={};for(const i of IL){const q=st[i.id]||0,u=i.unit||'বস্তা';U[u]=(U[u]||0)+q;const v=VL[i.id];if(v&&v.v>0&&q>0)tv+=v.v}
    const us=Object.entries(U).filter(([,q])=>Math.abs(q)>0.001);
    $('#sTot').innerHTML=`<div><span>${esc(lbl)}</span><b>${IL.length}টি</b></div><div><span>মোট স্টক</span><b>${us.length?us.map(([u,q])=>f(q)+' '+esc(u)).join(' + '):'0'}</b></div><div><span>মোট টাকা (গড় দামে)</span><b>${tk(tv)}</b></div>`}
-  $('#sList').innerHTML=IL.map(i=>{const u=i.unit||'বস্তা',v=VL[i.id];return`<div class="ic" data-item="${esc(i.id)}"><div class="h"><b>${esc(i.name)}<span class="tag">${esc((KIND[i.kind]||'').split(' ')[0])}</span></b>${+i.kg?`<small style="color:var(--mute)">বস্তা ${f(i.kg)} কেজি</small>`:''}</div>
+  $('#sList').innerHTML=IL.map(i=>{const u=i.unit||'বস্তা',v=VL[i.id];return`<div class="ic" data-item="${esc(i.id)}"><div class="h"><b>${esc(i.name)}<span class="tag">${esc((KIND[i.kind]||'').split(' ')[0])}</span>${i.grp?`<span class="tag" style="background:#eef3ff;color:#2b4c9b">${esc(i.grp)}</span>`:''}</b>${+i.kg?`<small style="color:var(--mute)">বস্তা ${f(i.kg)} কেজি</small>`:''}</div>
    <div class="g3"><div><span>বিক্রয় দর</span><b class="num">${tk(isp(i))}</b></div><div><span>ক্রয় দর</span><b class="num">${tk(ipp(i))}</b></div><div><span>স্টকে</span><b class="num ${st[i.id]<0?'neg':'pos'}">${f(st[i.id])} ${esc(u)}</b>${v&&v.v>0&&st[i.id]>0?`<span>মূল্য ${tk(v.v)}</span>`:''}</div></div></div>`}).join('')||'<div class="empty">এখানে কোনো আইটেম নেই</div>';
 }
 function fillSet(){
@@ -1311,7 +1455,7 @@ function pdfDryer(n){
 /* ---------- রিপোর্ট ---------- */
 const REPS=[['লেনদেন রিপোর্ট',[['sale','বিক্রি রিপোর্ট'],['purchase','ক্রয় রিপোর্ট'],['daybook','ডে বুক (দিনের সব হিসাব)'],['alltx','সব লেনদেন'],['pl','লাভ-ক্ষতি'],['cash','ক্যাশফ্লো (নগদ আসা-যাওয়া)'],['exp','খরচের রিপোর্ট']]],
  ['পার্টি রিপোর্ট',[['pst','পার্টি স্টেটমেন্ট'],['pall','সব পার্টির রিপোর্ট'],['pitem','পার্টি রিপোর্ট (আইটেম অনুযায়ী)'],['spp','বিক্রি/ক্রয় পার্টি অনুযায়ী']]],
- ['আইটেম / স্টক রিপোর্ট',[['stock','স্টক সামারি'],['iitem','আইটেম অনুযায়ী বিক্রি/ক্রয় (কে কত নিল)'],['dry','ড্রায়ার রিপোর্ট'],['mill','উৎপাদন রিপোর্ট']]]];
+ ['আইটেম / স্টক রিপোর্ট',[['stock','স্টক সামারি'],['iitem','আইটেম অনুযায়ী বিক্রি/ক্রয় (কে কত নিল)'],['icat','ক্যাটাগরি / গ্রুপ অনুযায়ী বিক্রি/ক্রয়'],['dry','ড্রায়ার রিপোর্ট'],['mill','উৎপাদন রিপোর্ট']]]];
 const RT=Object.fromEntries(REPS.flatMap(g=>g[1]));
 function drawRepMenu(){$('#rMenu').innerHTML=REPS.map(([g,L])=>`<div class="rgroup"><h3>${g}</h3>${L.map(([k,n])=>`<button class="rlink" data-rep="${k}">${n}<span>›</span></button>`).join('')}</div>`).join('')}
 let rCur='sale',rLast=null;
@@ -1322,9 +1466,10 @@ function openReport(r,opt={}){
   const X={pst:`<div class="cb sg" data-src="party" style="grid-column:1/-1"><input id="rxP" class="sgi" type="search" placeholder="পার্টির নাম লিখুন / বাছুন" autocomplete="off" value="${esc(opt.party||'')}"><div class="dd"></div></div>`,
    pitem:`${typeSel('rxT','sale')}<div class="cb sg" data-src="party" style="grid-column:span 2"><input id="rxQ" class="sgi" type="search" placeholder="নির্দিষ্ট পার্টি (ঐচ্ছিক)" autocomplete="off"><div class="dd"></div></div>`,
    iitem:`${typeSel('rxT','sale')}<div class="cb sg" data-src="item" style="grid-column:span 2"><input id="rxQ" class="sgi" type="search" placeholder="নির্দিষ্ট আইটেম (ঐচ্ছিক)" autocomplete="off"><div class="dd"></div></div>`,
+   icat:`${typeSel('rxT','sale')}<select id="rxB" style="grid-column:span 2"><option value="kind">ক্যাটাগরি অনুযায়ী (ধান/চাল/পালিস/খুদ)</option><option value="grp">আইটেম গ্রুপ অনুযায়ী</option></select>`,
    alltx:`<select id="rxT"><option value="">সব ধরন</option>${Object.entries(TY).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('')}</select>`,
    stock:`<select id="rxK"><option value="">সব আইটেম</option>${Object.entries(KIND).map(([k,v])=>`<option value="${k}">${v.split(' ')[0]}</option>`).join('')}</select>`}[rCur]||'';
-  $('#rX').innerHTML=X;$('#rX').style.display=X?'':'none';
+  $('#rX').innerHTML=X;$('#rX').style.display=X?'':'none';$('#rShare').style.display=rCur==='pst'?'':'none';
   $('#rX').querySelectorAll('input,select').forEach(el=>el.addEventListener('input',()=>runReport()));
 }
 const rx=id=>$('#'+id)?.value.trim()||'';
@@ -1379,6 +1524,7 @@ const RF={
     return{sum:[['পার্টি',L.length],['মোট পাবো',tk(r)],['মোট দেবো',tk(p)]],th:'<tr><th>পার্টি</th><th class="n">পাবো</th><th class="n">দেবো</th></tr>',rows,note:'শেষ তারিখ পর্যন্ত যাদের বাকি আছে তাদের তালিকা।'}},
   pitem:(a,b)=>pivotRep(rx('rxT')||'sale','party',rx('rxQ'),a,b),
   iitem:(a,b)=>pivotRep(rx('rxT')||'sale','item',rx('rxQ'),a,b),
+  icat:(a,b)=>catRep(rx('rxT')||'sale',rx('rxB')||'kind',a,b),
   spp:(a,b)=>{const M=new Map();for(const id in S.txn){const t=S.txn[id];if(!t.partyId||t.date<a||t.date>b)continue;const x=M.get(t.partyId)||[0,0,0,0];
       if(t.type==='sale')x[0]+=ttotal(t);else if(t.type==='sret')x[0]-=ttotal(t);else if(t.type==='purchase')x[1]+=ttotal(t);else if(t.type==='payin')x[2]+=+t.amount||0;else if(t.type==='payout')x[3]+=+t.amount||0;M.set(t.partyId,x)}
     const L=[...M.entries()].sort((x,y)=>(y[1][0]+y[1][1])-(x[1][0]+x[1][1])),T=[0,0,0,0];
@@ -1425,6 +1571,9 @@ document.addEventListener('click',async e=>{
   if(g('data-voice'))return voiceSheet();
   if(g('data-photo'))return photoSheet();
   if(g('data-bulk'))return photoSheet('text');
+  if(g('data-bulkm'))return bulkSheet();
+  if(g('data-shst'))return shareStmt(d('shst'));
+  if(g('data-grpm'))return grpManage(d('grpm'));
   if(d('pdftx')){e.stopPropagation();return pdfTx(d('pdftx'))}
   if(g('data-go')){const el=g('data-go'),o={};if(el.dataset.ft!==undefined)o.ft=el.dataset.ft;if(el.dataset.pr!==undefined)o.pr=el.dataset.pr;return go(el.dataset.go,o)}
   if(d('rep'))return go('report',{r:d('rep')});
@@ -1461,7 +1610,7 @@ $('#tAdd').onclick=()=>{const ft=$('#tType').value;if(ft)txForm(ft);else chooser
 $('#tMore').onclick=()=>{tLimit+=100;draw()};
 ['tq','tType'].forEach(id=>$('#'+id).addEventListener('input',()=>{tLimit=100;if(id==='tType'){const ft=$('#tType').value;ttlTxt=ft?(ft==='sale'||ft==='purchase'?TY[ft].n+' তালিকা':TY[ft].n):'সব লেনদেন';header();markDrawer()}render()}));
 ['pq','sq'].forEach(id=>$('#'+id).addEventListener('input',render));
-$('#rPdf').onclick=pdfReport;
+$('#rPdf').onclick=pdfReport;$('#rShare').onclick=()=>{const p=findP(rx('rxP'));if(!p)return toast('আগে পার্টি বাছুন');const[a,b]=getRange('r');shareStmt(p.id,a,b)};
 setPer('t','all');header();
 
 $('#saveSet').onclick=async()=>{const sp=s=>s.split(/[,،\n]/).map(x=>x.trim()).filter(Boolean);await putCfg({...S.cfg,name:val('sN')||DEF.name,addr:val('sA'),phone:val('sP'),expCats:sp(val('sE'))});toast('সেটিংস সেভ হয়েছে ✓')};
