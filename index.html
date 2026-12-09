@@ -354,6 +354,10 @@ try{
     for(const n of MODELS){try{const r=await mk(n).generateContent([prompt,{inlineData:{mimeType:'image/jpeg',data:b64}}]);return r.response.text()}
       catch(e){last=e;const m=String((e&&e.message)||'');if(/app.?check|App Check|401|403/i.test(m))break;}}
     throw last};
+  window.aiText=async(prompt)=>{let last;
+    for(const n of MODELS){try{const r=await mk(n).generateContent(prompt);return r.response.text()}
+      catch(e){last=e;const m=String((e&&e.message)||'');if(/app.?check|App Check|401|403/i.test(m))break;}}
+    throw last};
 }catch(e){console.error(e)}
 </script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -591,7 +595,7 @@ const sel=(id,l,opts,v,cl='')=>`<label class="${cl}">${l}<select id="${id}">${op
 const val=id=>$('#'+id)?.value.trim()??'';const num=id=>+($('#'+id)?.value)||0;
 
 function chooser(){
-  open(hd('নতুন এন্ট্রি')+`<button class="btn pr" data-photo style="width:100%;min-height:56px;font-size:17px;margin-bottom:10px">📷 খাতার ছবি থেকে একসাথে অনেক এন্ট্রি</button><button class="btn gd" data-voice style="width:100%;min-height:56px;font-size:17px;margin-bottom:12px">🎤 বাংলায় বলে বা লিখে এন্ট্রি দিন</button><div class="types">${Object.entries(TY).map(([k,v])=>`<button data-new="${k}"><span class="dot" style="background:${v.c}">${v.s}</span>${v.n}</button>`).join('')}</div>`);
+  open(hd('নতুন এন্ট্রি')+`<button class="btn pr" data-photo style="width:100%;min-height:56px;font-size:17px;margin-bottom:10px">📷 খাতার ছবি থেকে একসাথে অনেক এন্ট্রি</button><button class="btn pr" data-bulk style="width:100%;min-height:56px;font-size:17px;margin-bottom:10px;background:#1f7a4d;border-color:#1f7a4d">📝 বলে বা লিখে একসাথে অনেক এন্ট্রি</button><button class="btn gd" data-voice style="width:100%;min-height:56px;font-size:17px;margin-bottom:12px">🎤 বাংলায় বলে বা লিখে এন্ট্রি দিন</button><div class="types">${Object.entries(TY).map(([k,v])=>`<button data-new="${k}"><span class="dot" style="background:${v.c}">${v.s}</span>${v.n}</button>`).join('')}</div>`);
 }
 function itemOpts(kinds,keep=new Set()){
   return Object.keys(KIND).filter(k=>kinds.includes(k)).map(k=>{const L=Object.values(S.items).filter(i=>i.kind===k&&(i.active!==0||keep.has(i.id))).sort((a,b)=>a.name.localeCompare(b.name));return L.length?`<optgroup label="${esc(KIND[k])}">${L.map(i=>`<option value="${esc(i.id)}">${esc(i.name)} (${esc(i.unit||'বস্তা')})</option>`).join('')}</optgroup>`:''}).join('');
@@ -987,16 +991,75 @@ async function voiceParse(){
 /* ---------- 📷 ছবি থেকে একসাথে অনেক এন্ট্রি (Gemini AI) ---------- */
 function shrinkImg(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const M=1800,k=Math.min(1,M/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.85).split(',')[1])};im.onerror=()=>rej(new Error('ছবি খোলা যায়নি'));im.src=u})}
 let PH=[];
-function photoSheet(){
-  PH=[];
-  open(hd('📷 ছবি থেকে এন্ট্রি')+`<div class="f">
-   ${sel('phT','কী হিসেবে এন্ট্রি হবে',[['purchase','ক্রয়'],['sale','বিক্রি'],['payin','টাকা পেলাম'],['payout','টাকা দিলাম']],'purchase')}
-   ${inp('phD','তারিখ (ছবিতে না থাকলে এটা বসবে)',today(),'date')}
-   <label class="btn pr" style="position:relative;min-height:64px;font-size:17px;color:#fff">📷 ক্যামেরা<input type="file" id="phC" accept="image/*" capture="environment" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label>
+function photoSheet(mode){
+  PH=[];const tx=mode==='text';
+  open(hd(tx?'📝 বলে/লিখে একসাথে অনেক এন্ট্রি':'📷 ছবি থেকে এন্ট্রি')+`<div class="f">
+   ${sel('phT',tx?'বেশিরভাগ এন্ট্রি কী (প্রতিটা আলাদা করেও বদলানো যাবে)':'কী হিসেবে এন্ট্রি হবে',[['purchase','ক্রয়'],['sale','বিক্রি'],['payin','টাকা পেলাম'],['payout','টাকা দিলাম']],'purchase')}
+   ${inp('phD',tx?'তারিখ (কথায় না বললে এটা বসবে)':'তারিখ (ছবিতে না থাকলে এটা বসবে)',today(),'date')}
+   ${tx?`<div class="full">
+     ${SRC?`<button class="btn pr" id="phMic" type="button" style="width:100%;min-height:60px;font-size:17px;margin-bottom:8px">${MIC.replace('<svg','<svg style="width:24px;height:24px;stroke:#fff;fill:none;stroke-width:1.9"')}<span>চাপুন ও একটানা বলুন</span></button>`:''}
+     <textarea id="phX" rows="7" style="font-size:17px;width:100%" placeholder="যেমন: সুমনের কাছ থেকে ৫০ বস্তা মিনিকেট ধান ১ লাখ টাকায়, রহিমের কাছ থেকে ৩০ বস্তা আঠাশ ধান ৬০ হাজার, করিমকে ২০ হাজার টাকা দিলাম, মিঠুর কাছ থেকে ৫০ হাজার পেলাম। প্রতিটা আলাদা লাইনে বা কমা দিয়ে লিখুন।"></textarea>
+     <div id="phPart" style="color:var(--mute);font-size:14px;min-height:18px"></div>
+     <button class="btn gd" id="phGo" type="button" style="width:100%;min-height:56px;font-size:17px;margin-top:6px">✨ এন্ট্রি তৈরি করুন</button></div>
+     <div class="hint full" id="phN">একসাথে যত খুশি লেনদেন বলুন বা লিখুন। AI আলাদা আলাদা এন্ট্রি বানাবে, আপনি দেখে ঠিক করে একবারে সেভ করবেন।</div>`
+   :`<label class="btn pr" style="position:relative;min-height:64px;font-size:17px;color:#fff">📷 ক্যামেরা<input type="file" id="phC" accept="image/*" capture="environment" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label>
    <label class="btn" style="position:relative;min-height:64px;font-size:17px">🖼 গ্যালারি<input type="file" id="phF" accept="image/*" multiple style="position:absolute;inset:0;opacity:0;cursor:pointer"></label>
-   <div class="hint" id="phN">খাতার পাতা সোজা করে, আলোতে, পুরো পাতা ফ্রেমে রেখে ছবি তুলুন। একটা পড়া শেষ হলে "আরও ছবি" দিয়ে পরের পাতা তুলতে পারবেন।</div></div>
+   <div class="hint" id="phN">খাতার পাতা সোজা করে, আলোতে, পুরো পাতা ফ্রেমে রেখে ছবি তুলুন। একটা পড়া শেষ হলে "আরও ছবি" দিয়ে পরের পাতা তুলতে পারবেন।</div>`}</div>
    <div class="err" id="phMsg"></div><div id="phR"></div>`);
-  $('#phF').onchange=e=>{phRead([...e.target.files]);e.target.value=''};$('#phC').onchange=e=>{phRead([...e.target.files]);e.target.value=''};
+  if(tx){
+    $('#phGo').onclick=phText;
+    if($('#phMic'))$('#phMic').onclick=()=>{
+      if(recOn){try{rec.stop()}catch(x){}return}
+      rec=new SRC();rec.lang='bn-BD';rec.interimResults=true;rec.continuous=true;
+      rec.onresult=e=>{let part='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal){const t=$('#phX');if(t)t.value=(t.value?t.value+(/[,।\n]$/.test(t.value)?' ':', '):'')+r[0].transcript.trim()}else part+=r[0].transcript}const p=$('#phPart');if(p)p.textContent=part};
+      rec.onerror=e=>{$('#phMsg')&&($('#phMsg').textContent=e.error==='not-allowed'?'মাইক্রোফোনের অনুমতি দিন।':e.error==='no-speech'?'কিছু শোনা যায়নি, আবার চাপুন।':'ভয়েস চালু হয়নি, কিবোর্ডের মাইক 🎤 দিয়ে বলুন।')};
+      rec.onend=()=>{recOn=false;const b=$('#phMic');if(b)b.querySelector('span').textContent='চাপুন ও একটানা বলুন';const p=$('#phPart');if(p)p.textContent=''};
+      try{rec.start();recOn=true;$('#phMic').querySelector('span').textContent='শুনছি… শেষ হলে চাপুন';$('#phMsg').textContent=''}catch(x){$('#phMsg').textContent='ভয়েস চালু হয়নি'}
+    };
+    setTimeout(()=>$('#phX')?.focus(),200);
+  }else{
+  $('#phF').onchange=e=>{phRead([...e.target.files]);e.target.value=''};$('#phC').onchange=e=>{phRead([...e.target.files]);e.target.value=''};}
+}
+function phTextPrompt(text,type){
+  const items=Object.values(S.items).filter(i=>i.active!==0).map(i=>i.name).join(' | ');
+  const parties=Object.values(S.parties).map(p=>p.name).join(' | ');
+  const cats=(S.cfg.expCats||[]).join(' | ');
+  return `তুমি বাংলাদেশের একটা অটো রাইস মিলের হিসাবরক্ষক। নিচের বাংলা লেখা/কথায় এক বা একাধিক লেনদেন আছে (ভয়েস থেকে লেখা, তাই বানান ভুল থাকতে পারে)। প্রতিটা লেনদেন আলাদা করো।
+আজকের তারিখ ${today()}। "গতকাল", "পরশু", "১৫ তারিখ" ইত্যাদি থাকলে সেই অনুযায়ী তারিখ দাও, না থাকলে null।
+type হবে: "purchase" (কেনা/ক্রয়/কিনলাম/খরিদ — মাল কেনা), "sale" (বিক্রি/বেচা), "payin" (টাকা পেলাম/জমা দিল/নিলাম), "payout" (টাকা দিলাম/পরিশোধ), "exp" (খরচ: বেতন, মজুরি, ডিজেল, বিদ্যুৎ বিল, ভাড়া ইত্যাদি)। বোঝা না গেলে "${type}"।
+"লাখ"=100000, "হাজার"=1000, "দেড়"=1.5, "আড়াই"=2.5। "১২৫০ টাকা দরে"/"১২৫০ করে" মানে প্রতি বস্তা দর। মোট টাকা না বললে বস্তা×দর।
+শুধু এই JSON দাও, আর কিছু না:
+{"entries":[{"type":"purchase|sale|payin|payout|exp","party":"পার্টির নাম বা null","item":"মালের নাম বা null","qty":বস্তা বা null,"rate":প্রতি বস্তা দর বা null,"amount":মোট টাকা,"paid":"সাথে নগদ দেওয়া/পাওয়া বললে সংখ্যা, না হলে null","date":"YYYY-MM-DD বা null","cat":"খরচ হলে খাতের নাম, না হলে null","note":"অন্য কিছু বললে সংক্ষেপে, না হলে null"}]}
+সব সংখ্যা ইংরেজি অঙ্কে। পার্টি, মাল ও খাতের নাম তালিকার সাথে মিললে তালিকার বানানটাই হুবহু লেখো।
+মালের তালিকা: ${items}
+পার্টির তালিকা: ${parties}
+খরচের খাত: ${cats}
+লেখা:
+"""${text}"""`;
+}
+function phPush(e,dt,defType){
+  const n=v=>{const x=+String(v??'').replace(/[০-৯]/g,c=>'০১২৩৪৫৬৭৮৯'.indexOf(c)).replace(/[^\d.]/g,'');return isFinite(x)&&x?x:0};
+  const ty=['purchase','sale','payin','payout','exp'].includes(e.type)?e.type:defType;
+  const p=matchName(e.party,Object.values(S.parties)),it=matchName(e.item,Object.values(S.items).filter(i=>i.active!==0));
+  const q=n(e.qty),am=n(e.amount),rt=n(e.rate)||(q&&am?Math.round(am/q*100)/100:0);
+  const cats=S.cfg.expCats||[],cat=cats.find(c=>nrm(c)===nrm(e.cat))||cats.find(c=>e.cat&&(nrm(c).includes(nrm(e.cat))||nrm(e.cat).includes(nrm(c))))||cats[0]||'';
+  const pn=String(e.party&&e.party!=='null'?e.party:'');
+  const d=/^\d{4}-\d{2}-\d{2}$/.test(e.date||'')?e.date:dt;
+  PH.push({on:true,type:ty,date:d,party:p?p.name:pn,newP:!p&&!!pn,itemId:it?it.id:'',itemRaw:String(e.item&&e.item!=='null'?e.item:''),bags:q,rate:rt,amt:am||(q&&rt?q*rt:0),paid:n(e.paid),cat,note:String(e.note||'').replace(/^null$/,'')});
+}
+async function phText(){
+  const msg=m=>{$('#phMsg').textContent=m};msg('');
+  const text=($('#phX').value||'').trim();if(!text)return msg('আগে কিছু বলুন বা লিখুন');
+  if(recOn){try{rec.stop()}catch(x){}}
+  if(!window.aiText)return msg('AI চালু হয়নি। নেট দেখে পেজটি আবার খুলুন।');
+  const b=$('#phGo');b.disabled=true;b.textContent='পড়া হচ্ছে…';$('#phN').textContent='AI পড়ছে… (৫–২০ সেকেন্ড)';
+  try{
+    let txt=await window.aiText(phTextPrompt(text,val('phT')));txt=String(txt).replace(/^```(?:json)?\s*|\s*```$/g,'');
+    const j=JSON.parse(txt);const before=PH.length;for(const e of j.entries||[])phPush(e,val('phD'),val('phT'));
+    $('#phN').textContent=PH.length>before?`${PH.length}টি এন্ট্রি তৈরি হয়েছে। মিলিয়ে দেখে ঠিক করুন, তারপর সেভ করুন।`:'কোনো লেনদেন বোঝা যায়নি, আরেকটু পরিষ্কার করে বলুন।';
+    $('#phX').value='';
+  }catch(x){console.error(x);const c=String(x&&((x.code?x.code+' | ':'')+(x.message||''))||x||'');msg(/quota|429|RESOURCE_EXHAUSTED/i.test(c)?'আজকের ফ্রি সীমা শেষ বা অনেক দ্রুত চাওয়া হয়েছে। একটু পরে আবার চেষ্টা করুন।':'পড়া যায়নি: '+c.slice(0,400));$('#phN').textContent=''}
+  b.disabled=false;b.textContent='✨ এন্ট্রি তৈরি করুন';phDraw();
 }
 function phPrompt(type){
   const items=Object.values(S.items).filter(i=>i.active!==0).map(i=>i.name).join(' | ');
@@ -1020,51 +1083,53 @@ async function phRead(files){
       const b64=await shrinkImg(files[k]);let txt=await window.aiRead(phPrompt(type),b64);
       txt=String(txt).replace(/^```(?:json)?\s*|\s*```$/g,'');const j=JSON.parse(txt);
       const dt=/^\d{4}-\d{2}-\d{2}$/.test(j.date||'')?j.date:val('phD');
-      for(const e of j.entries||[]){
-        const n=v=>{const x=+String(v??'').replace(/[০-৯]/g,c=>'০১২৩৪৫৬৭৮৯'.indexOf(c)).replace(/[^\d.]/g,'');return isFinite(x)&&x?x:0};
-        const p=matchName(e.party,Object.values(S.parties)),it=matchName(e.item,Object.values(S.items).filter(i=>i.active!==0));
-        const q=n(e.qty),am=n(e.amount),rt=n(e.rate)||(q&&am?Math.round(am/q*100)/100:0);
-        PH.push({on:true,date:dt,party:p?p.name:String(e.party||''),newP:!p&&!!e.party,itemId:it?it.id:'',itemRaw:String(e.item||''),bags:q,rate:rt,amt:am||(q&&rt?q*rt:0),paid:n(e.paid),note:String(e.note||'').replace(/^null$/,'')});
-      }
+      for(const e of j.entries||[])phPush(Object.assign({},e,{type,date:null}),dt,type);
     }catch(x){console.error(x);const c=String(x&&((x.code?x.code+' | ':'')+(x.message||''))||x||'');msg(/not.?enabled|PERMISSION|403|api-not-enabled|ai\/|firebasevertexai/i.test(c)?'AI-তে ঢোকা যাচ্ছে না: '+c.slice(0,400):/quota|429|RESOURCE_EXHAUSTED/i.test(c)?'আজকের ফ্রি সীমা শেষ বা অনেক দ্রুত চাওয়া হয়েছে। একটু পরে আবার চেষ্টা করুন।':'ছবি '+(k+1)+' পড়া যায়নি: '+c.slice(0,400))}
   }
   $('#phN').textContent=PH.length?`${PH.length}টি এন্ট্রি পাওয়া গেছে। মিলিয়ে দেখে ঠিক করুন, তারপর সেভ করুন।`:'কোনো এন্ট্রি পাওয়া যায়নি।';
   phDraw();
 }
+const PHT=[['purchase','ক্রয়'],['sale','বিক্রি'],['payin','টাকা পেলাম'],['payout','টাকা দিলাম'],['exp','খরচ']];
 function phDraw(){
-  const type=val('phT')||'purchase',tr=TR.includes(type);
-  $('#phR').innerHTML=PH.map((r,i)=>`<div class="phc ${r.on?'':'off'}" data-phi="${i}">
-   <div class="phh"><label style="display:flex;gap:8px;align-items:center;font-weight:700;color:var(--ink)"><input type="checkbox" data-phk="on" ${r.on?'checked':''} style="width:22px;min-height:22px">এন্ট্রি ${i+1}</label>${r.newP?'<span class="badge b-unpaid">নতুন পার্টি</span>':''}${tr&&!r.itemId?'<span class="badge b-unpaid">আইটেম মেলেনি</span>':''}</div>
+  const def=val('phT')||'purchase',tx=!$('#phC');
+  $('#phR').innerHTML=PH.map((r,i)=>{const type=r.type||def,tr=TR.includes(type);return `<div class="phc ${r.on?'':'off'}" data-phi="${i}">
+   <div class="phh"><label style="display:flex;gap:8px;align-items:center;font-weight:700;color:var(--ink)"><input type="checkbox" data-phk="on" ${r.on?'checked':''} style="width:22px;min-height:22px">এন্ট্রি ${i+1}</label>
+    <select data-phk="type" style="width:auto;min-height:34px;padding:2px 8px;font-weight:700;color:${TY[type].c}">${PHT.map(([k,n])=>`<option value="${k}" ${k===type?'selected':''}>${n}</option>`).join('')}</select>
+    ${r.newP&&r.party?'<span class="badge b-unpaid">নতুন পার্টি</span>':''}${tr&&!r.itemId?'<span class="badge b-unpaid">আইটেম মেলেনি</span>':''}</div>
    <div class="f">
-    <label class="full">পার্টি<div class="cb sg" data-src="party"><input class="sgi" type="search" autocomplete="off" data-phk="party" value="${esc(r.party)}"><div class="dd"></div></div></label>
-    ${tr?`<label class="full">আইটেম ${r.itemRaw&&!r.itemId?`<small style="color:var(--neg)">(ছবিতে: ${esc(r.itemRaw)})</small>`:''}${itemCombo(['dhan','chal','palish','khud','other'],r.itemId,'data-phk="itemId"')}</label>
+    <label class="full">পার্টি${type==='exp'?' (না থাকলে খালি রাখুন)':''}<div class="cb sg" data-src="party"><input class="sgi" type="search" autocomplete="off" data-phk="party" value="${esc(r.party)}"><div class="dd"></div></div></label>
+    ${tr?`<label class="full">আইটেম ${r.itemRaw&&!r.itemId?`<small style="color:var(--neg)">(${tx?'বলা হয়েছে':'ছবিতে'}: ${esc(r.itemRaw)})</small>`:''}${itemCombo(['dhan','chal','palish','khud','other'],r.itemId,'data-phk="itemId"')}</label>
     <label>বস্তা<input type="number" inputmode="decimal" data-phk="bags" value="${esc(r.bags||'')}"></label><label>দর<input type="number" inputmode="decimal" data-phk="rate" value="${esc(r.rate||'')}"></label>
     <label>মোট টাকা<input type="number" inputmode="decimal" data-phk="amt" value="${esc(r.amt||'')}"></label><label>নগদ ${type==='sale'?'পেলাম':'দিলাম'}<input type="number" inputmode="decimal" data-phk="paid" value="${esc(r.paid||'')}"></label>`
-    :`<label>টাকা<input type="number" inputmode="decimal" data-phk="amt" value="${esc(r.amt||r.paid||'')}"></label>`}
+    :`${type==='exp'?`<label>খাত<select data-phk="cat">${(S.cfg.expCats||[]).map(c=>`<option ${c===r.cat?'selected':''}>${esc(c)}</option>`).join('')}</select></label>`:''}<label>টাকা<input type="number" inputmode="decimal" data-phk="amt" value="${esc(r.amt||r.paid||'')}"></label>`}
     <label>তারিখ<input type="date" data-phk="date" value="${esc(r.date)}"></label>
     <label class="full">নোট<input data-phk="note" value="${esc(r.note)}"></label>
-   </div></div>`).join('')+(PH.length?`<div class="foot" style="position:sticky;bottom:0;background:#fff;padding:8px 0"><button class="btn" id="phMore">📷 আরও ছবি</button><button class="btn pr" id="phSave">সব সেভ করুন (${PH.filter(r=>r.on).length}টি)</button></div>`:'');
+   </div></div>`}).join('')+(PH.length?`<div class="foot" style="position:sticky;bottom:0;background:#fff;padding:8px 0">${tx?'':'<button class="btn" id="phMore">📷 আরও ছবি</button>'}<button class="btn pr" id="phSave">সব সেভ করুন (${PH.filter(r=>r.on).length}টি)</button></div>`:'');
   if($('#phSave'))$('#phSave').onclick=phSave;if($('#phMore'))$('#phMore').onclick=()=>$('#phC').click();
 }
-document.addEventListener('input',e=>{const c=e.target.closest('[data-phi]');if(!c||!e.target.dataset.phk)return;const r=PH[+c.dataset.phi],k=e.target.dataset.phk;
+document.addEventListener('input',e=>{const c=e.target.closest('[data-phi]');if(!c||!e.target.dataset.phk)return;const r=PH[+c.dataset.phi],k=e.target.dataset.phk;if(k==='type'||k==='cat'||k==='itemId')return;
   r[k]=e.target.type==='checkbox'?e.target.checked:e.target.type==='number'?(+e.target.value||0):e.target.value;
   if(k==='party')r.newP=!!r.party&&!findP(r.party);
   if(k==='bags'||k==='rate'){if(r.bags&&r.rate)c.querySelector('[data-phk=amt]').value=r.amt=Math.round(r.bags*r.rate*100)/100}
   if(k==='amt'&&r.bags){c.querySelector('[data-phk=rate]').value=r.rate=Math.round(r.amt/r.bags*100)/100}
   if(k==='on'){c.classList.toggle('off',!r.on);const b=$('#phSave');if(b)b.textContent=`সব সেভ করুন (${PH.filter(x=>x.on).length}টি)`}
 });
-document.addEventListener('change',e=>{const c=e.target.closest('[data-phi]');if(c&&e.target.dataset.phk==='itemId')PH[+c.dataset.phi].itemId=e.target.value});
+document.addEventListener('change',e=>{const c=e.target.closest('[data-phi]');if(!c)return;const k=e.target.dataset.phk,r=PH[+c.dataset.phi];if(k==='itemId')r.itemId=e.target.value;if(k==='cat')r.cat=e.target.value;if(k==='type'){r.type=e.target.value;if(r.type==='exp'&&!r.cat)r.cat=(S.cfg.expCats||[])[0]||'';phDraw()}});
 async function phSave(){
-  const type=val('phT'),tr=TR.includes(type),L=PH.filter(r=>r.on),msg=m=>{$('#phMsg').textContent=m};
-  for(const[i,r]of L.entries()){if(!r.party)return msg(`এন্ট্রি ${PH.indexOf(r)+1}: পার্টির নাম দিন`);if(tr&&(!r.itemId||!r.bags))return msg(`এন্ট্রি ${PH.indexOf(r)+1}: আইটেম ও বস্তা দিন`);if(!r.amt)return msg(`এন্ট্রি ${PH.indexOf(r)+1}: টাকার অঙ্ক দিন`)}
-  let memo=Object.values(S.txn).filter(x=>x.type===type).reduce((m,x)=>Math.max(m,parseInt(x.memo)||0),0);
+  const def=val('phT'),L=PH.filter(r=>r.on),msg=m=>{$('#phMsg').textContent=m};
+  if(!L.length)return msg('কোনো এন্ট্রি বাছাই করা নেই');
+  for(const r of L){const ty=r.type||def,tr=TR.includes(ty),no=PH.indexOf(r)+1;if(!r.party&&ty!=='exp')return msg(`এন্ট্রি ${no}: পার্টির নাম দিন`);if(tr&&(!r.itemId||!r.bags))return msg(`এন্ট্রি ${no}: আইটেম ও বস্তা দিন`);if(!r.amt)return msg(`এন্ট্রি ${no}: টাকার অঙ্ক দিন`)}
+  const memo={};const src=$('#phC')?'ছবি থেকে':'একসাথে এন্ট্রি';
   for(const r of L){
-    let p=findP(r.party);if(!p){p={id:uid(),name:r.party.trim(),role:type==='sale'||type==='payin'?'kreta':'bikreta',phone:'',addr:'',open:0,openDir:'pabo'};await put('parties',p)}
-    const o={id:uid(),type,date:r.date||today(),ts:new Date().toISOString(),partyId:p.id,partyName:p.name,note:(r.note?r.note+' · ':'')+'ছবি থেকে'};
-    if(tr){o.memo=String(++memo);o.lines=[{itemId:r.itemId,name:iname(r.itemId),bags:r.bags,rate:r.rate,amt:r.amt}];o.disc=0;o.paid=Math.min(r.paid||0,r.amt)}else o.amount=r.amt;
+    const type=r.type||def,tr=TR.includes(type);
+    if(memo[type]===undefined)memo[type]=Object.values(S.txn).filter(x=>x.type===type).reduce((m,x)=>Math.max(m,parseInt(x.memo)||0),0);
+    let p=null;if(r.party){p=findP(r.party);if(!p){p={id:uid(),name:r.party.trim(),role:type==='sale'||type==='payin'?'kreta':'bikreta',phone:'',addr:'',open:0,openDir:'pabo'};await put('parties',p)}}
+    const o={id:uid(),type,date:r.date||today(),ts:new Date().toISOString(),partyId:p?p.id:'',partyName:p?p.name:'',note:(r.note?r.note+' · ':'')+src};
+    if(tr){o.memo=String(++memo[type]);o.lines=[{itemId:r.itemId,name:iname(r.itemId),bags:r.bags,rate:r.rate,amt:r.amt}];o.disc=0;o.paid=Math.min(r.paid||0,r.amt)}else{o.amount=r.amt;if(type==='exp')o.cat=r.cat||(S.cfg.expCats||[])[0]||''}
     await put('txn',o);
   }
-  close();toast(`${L.length}টি এন্ট্রি সেভ হয়েছে ✓`);go('txn',{ft:type});
+  const ts=[...new Set(L.map(r=>r.type||def))];
+  close();toast(`${L.length}টি এন্ট্রি সেভ হয়েছে ✓`);go('txn',ts.length===1?{ft:ts[0]}:{});
 }
 
 /* ---------- পিরিয়ড ---------- */
@@ -1359,6 +1424,7 @@ document.addEventListener('click',async e=>{
   if(g('data-chooser'))return chooser();
   if(g('data-voice'))return voiceSheet();
   if(g('data-photo'))return photoSheet();
+  if(g('data-bulk'))return photoSheet('text');
   if(d('pdftx')){e.stopPropagation();return pdfTx(d('pdftx'))}
   if(g('data-go')){const el=g('data-go'),o={};if(el.dataset.ft!==undefined)o.ft=el.dataset.ft;if(el.dataset.pr!==undefined)o.pr=el.dataset.pr;return go(el.dataset.go,o)}
   if(d('rep'))return go('report',{r:d('rep')});
