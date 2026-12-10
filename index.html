@@ -197,6 +197,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 .dd button small{color:var(--mute)}
 .bc{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px;cursor:pointer;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px}
 .bc:hover{border-color:var(--brand)}
+.kn{display:inline-block;font-size:12px;font-weight:700;color:#8a5a00;background:#fff3d6;border:1px solid #f0d9a0;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:middle}
 .bc .sn{grid-row:span 3;width:52px;height:52px;border-radius:12px;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:800;font-size:18px}
 .bc .h{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}.bc .h b{font-size:17px}
 .bc .l{font-size:14.5px;color:var(--ink)}.bc .l span{color:var(--mute)}
@@ -568,6 +569,7 @@ function stock(){
 }
 function prevBal(t){const p=S.parties[t.partyId];if(!p)return 0;const k=x=>x.date+(x.ts||'')+x.id,kt=k(t);let b=popen(p);for(const id in S.txn){const x=S.txn[id];if(x.partyId===t.partyId&&x.id!==t.id&&k(x)<kt)b+=pdelta(x)}return b}
 const DSNC=new WeakMap();function dsn(t){let m=DSNC.get(S.txn);if(!m){m=new Map();Object.values(S.txn).filter(x=>x.type==='dryer').sort((a,b)=>a.date.localeCompare(b.date)||(a.ts||'').localeCompare(b.ts||'')||a.id.localeCompare(b.id)).forEach((x,i)=>m.set(x.id,String(i+1)));DSNC.set(S.txn,m)}return m.get(t.id)||''}
+const DSKC=new WeakMap();function dsnk(t){let m=DSKC.get(S.txn);if(!m){m=new Map();const c={};Object.values(S.txn).filter(x=>x.type==='dryer').sort((a,b)=>a.date.localeCompare(b.date)||(a.ts||'').localeCompare(b.ts||'')||a.id.localeCompare(b.id)).forEach(x=>{c[x.itemId]=(c[x.itemId]||0)+1;m.set(x.id,c[x.itemId])});DSKC.set(S.txn,m)}return m.get(t.id)||''}
 function pdelta(t){
   switch(t.type){case'sale':return ttotal(t)-(+t.paid||0);case'purchase':case'sret':return-(ttotal(t)-(+t.paid||0));case'payin':return-(+t.amount||0);case'payout':return+t.amount||0}return 0;
 }
@@ -1553,7 +1555,7 @@ function drawDryers(){$('#dImp').innerHTML=dryImpCard();
   $('#dCat').innerHTML=[...C.entries()].sort((x,y)=>y[1].length-x[1].length).map(([id,L])=>{const x=batchSum(L),n=iname(id),on=q&&n.toLowerCase().includes(q.toLowerCase());
     return`<button class="dct ${on?'on':''}" data-dcat="${esc(n)}"><b>${esc(n)}</b><span>${x.n}টি ড্রায়ার · ${f(x.pq)} বস্তা · ${tk(x.pc)}</span><span>চাল ${f(x.chal)} · খুদ ${f(x.khud)} · পালিস ${f(x.palish)}</span></button>`}).join('')||'<div class="empty" style="grid-column:1/-1">এই সময়ে কোনো ড্রায়ার নেই</div>';
   $('#dList').innerHTML=B.map(t=>{const g=outGroups(t),done=(t.out||[]).length;return`<div class="bc" data-tx="${esc(t.id)}"><div class="sn">${dsn(t)}</div>
-   <div class="h"><b>${esc(iname(t.itemId))} · ${esc(t.dryer||'ড্রায়ার')}</b>${done?'<span class="badge b-paid">উৎপাদন হয়েছে</span>':'<span class="badge b-unpaid">উৎপাদন বাকি</span>'}</div>
+   <div class="h"><b>${esc(iname(t.itemId))} <small class="kn">${dsnk(t)} নং ডায়ার</small></b>${done?'<span class="badge b-paid">উৎপাদন হয়েছে</span>':'<span class="badge b-unpaid">উৎপাদন বাকি</span>'}</div>
    <div class="l"><span>ঢালা ${fd(t.date)}:</span> <b>${f(t.bags)} বস্তা</b> · ${tk((+t.bags||0)*(+t.rate||0))}</div>
    ${done?`<div class="l"><span>উৎপাদন ${fd(t.outDate)}:</span><div class="o">${g.chal?`<b>চাল ${f(g.chal)}</b>`:''}${g.khud?`<b>খুদ ${f(g.khud)}</b>`:''}${g.palish?`<b>পালিস ${f(g.palish)}</b>`:''}${g.other?`<b>অন্যান্য ${f(g.other)}</b>`:''}</div></div>`:`<div><button class="btn" data-edtx="${esc(t.id)}" style="min-height:40px">+ উৎপাদন যোগ করুন</button></div>`}</div>`}).join('')||'<div class="empty">কোনো ড্রায়ার ব্যাচ পাওয়া যায়নি। "+ ধান ঢালা" চেপে শুরু করুন।</div>';
 }
