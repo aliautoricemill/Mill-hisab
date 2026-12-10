@@ -671,7 +671,7 @@ document.addEventListener('focusin',e=>{const i=e.target.closest('.sgi');if(i)su
 document.addEventListener('input',e=>{const i=e.target.closest('.sgi');if(i&&e.isTrusted)sugList(i.closest('.cb'))});
 document.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-sgv]');if(!b)return;e.preventDefault();const cb=b.closest('.cb'),i=cb.querySelector('.sgi');i.value=b.dataset.sgv;cb.classList.remove('open');i.dispatchEvent(new Event('input',{bubbles:true}));i.blur()});
 function fixedOut(){const ord=[/১\s*নং/,/২\s*নং/,/কালোমাছি/,/টনার/,/সিল্কি/];
-  const L=Object.values(S.items).filter(i=>(i.kind==='khud'||i.kind==='palish')&&i.active!==0&&!/খুচরা|সিল্কি/.test(i.name));
+  const L=Object.values(S.items).filter(i=>(i.kind==='khud'||i.kind==='palish')&&i.active!==0&&!/খুচরা/.test(i.name));
   const r=i=>{const k=ord.findIndex(x=>x.test(i.name));return k<0?99:k};return L.sort((a,b)=>r(a)-r(b)||a.name.localeCompare(b.name))}
 function readOut(){const o=[...document.querySelectorAll('#lines .ln')].map(r=>({itemId:r.querySelector('[data-k=item]').value,bags:+r.querySelector('[data-k=bags]').value||0}));
   document.querySelectorAll('[data-fx]').forEach(i=>{const b=+i.value||0;if(b)o.push({itemId:i.dataset.fx,bags:b})});return o}
