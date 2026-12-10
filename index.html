@@ -567,6 +567,7 @@ function stock(){
   return st;
 }
 function prevBal(t){const p=S.parties[t.partyId];if(!p)return 0;const k=x=>x.date+(x.ts||'')+x.id,kt=k(t);let b=popen(p);for(const id in S.txn){const x=S.txn[id];if(x.partyId===t.partyId&&x.id!==t.id&&k(x)<kt)b+=pdelta(x)}return b}
+const DSNC=new WeakMap();function dsn(t){let m=DSNC.get(S.txn);if(!m){m=new Map();Object.values(S.txn).filter(x=>x.type==='dryer').sort((a,b)=>a.date.localeCompare(b.date)||(a.ts||'').localeCompare(b.ts||'')||a.id.localeCompare(b.id)).forEach((x,i)=>m.set(x.id,String(i+1)));DSNC.set(S.txn,m)}return m.get(t.id)||''}
 function pdelta(t){
   switch(t.type){case'sale':return ttotal(t)-(+t.paid||0);case'purchase':case'sret':return-(ttotal(t)-(+t.paid||0));case'payin':return-(+t.amount||0);case'payout':return+t.amount||0}return 0;
 }
@@ -589,7 +590,7 @@ function tdesc(t){
   switch(t.type){
     case'sale':case'purchase':case'sret':return[pname(t),L];
     case'payin':case'payout':return[pname(t),TY[t.type].n];
-    case'dryer':return[`${t.sn?'#'+t.sn+' ':''}${t.dryer||'ড্রায়ার'} · ${iname(t.itemId)}`,`${qtyTxt(t)} ঢালা`+((t.out||[]).length?' → '+outTxt(t):' · উৎপাদন বাকি')];
+    case'dryer':return[`${'#'+dsn(t)+' '}${t.dryer||'ড্রায়ার'} · ${iname(t.itemId)}`,`${qtyTxt(t)} ঢালা`+((t.out||[]).length?' → '+outTxt(t):' · উৎপাদন বাকি')];
     case'mill':return['উৎপাদন'+(t.dryer?` (${t.dryer})`:''),L];
     case'adj':return['স্টক '+(t.dir==='minus'?'কমানো (−)':'বাড়ানো (+)'),L];
     case'exp':return[t.cat||'খরচ',t.note||''];
@@ -692,7 +693,7 @@ function txForm(type,t={}){
   const custL=type==='sale'||type==='payin'||type==='sret';
   const DR=(S.cfg.dryers||[]).map(d=>[d,d]);if(t.dryer&&!DR.some(x=>x[0]===t.dryer))DR.push([t.dryer,t.dryer]);
   let h=hd((isNew?'নতুন ':'এডিট: ')+TY[type].n)+'<div class="f">'+inp('fDate','তারিখ',t.date||today(),'date');
-  h+=tr?inp('fMemo','মেমো নং',memoNo,'text'):type==='dryer'?inp('fSn','ব্যাচ / সিরিয়াল নং',nextSn,'text'):'<span></span>';
+  h+=tr?inp('fMemo','মেমো নং',memoNo,'text'):type==='dryer'?`<input type="hidden" id="fSn" value="${esc(nextSn)}"><span class="hint">সিরিয়াল নম্বর তারিখ অনুযায়ী নিজে থেকে বসবে</span>`:'<span></span>';
   if(hasP)h+=`<label class="full">${custL?'ক্রেতার নাম':'বিক্রেতার নাম'} (নতুন নাম লিখলে পার্টি তৈরি হবে)<div class="cb sg" data-src="party"><input id="fParty" class="sgi" type="search" autocomplete="off" placeholder="নাম লিখুন বা তালিকা থেকে বাছুন" value="${esc(pname(t))}"><div class="dd"></div></div></label>${!pname(t)?`<div class="chips full" style="margin:-2px 0 0">${recentParties(type).map(p=>`<button type="button" class="chip" data-fp="${esc(p.name)}" style="min-height:34px;font-size:14px">${esc(p.name)}</button>`).join('')}</div>`:''}<div class="hint" id="pBal"></div>`;
   if(type==='adj')h+=sel('fDir','কী করবেন',[['plus','স্টক বাড়ানো (+)'],['minus','স্টক কমানো (−)']],t.dir||'plus','full');
   if(type==='mill')h+=`<input type="hidden" id="fDryer" value="${esc(t.dryer||'')}">`;
@@ -786,7 +787,7 @@ function txView(id){
   let h=hd(TY[t.type].n+(t.memo?' #'+esc(t.memo):''))+'<div class="dt card">';
   h+=`<div class="row2"><span>তারিখ</span><b>${fd(t.date)}</b></div>`;
   if(t.partyId)h+=`<div class="row2"><span>পার্টি</span><b>${esc(pname(t))}</b></div>`;
-  if(t.type==='dryer'){const g=outGroups(t);h+=`${t.sn?`<div class="row2"><span>ব্যাচ / সিরিয়াল</span><b>#${esc(t.sn)}</b></div>`:''}${t.dryer?`<div class="row2"><span>ড্রায়ার</span><b>${esc(t.dryer)}</b></div>`:''}<div class="row2"><span>ধান</span><b>${esc(iname(t.itemId))}</b></div><div class="row2"><span>ঢালা</span><b class="num">${esc(qtyTxt(t))}</b></div><div class="row2"><span>প্রতি বস্তার দাম</span><b class="num">${tk(t.rate)}</b></div><div class="row2 big"><span>মোট টাকার ধান</span><b class="num">${tk((+t.bags||0)*(+t.rate||0))}</b></div>
+  if(t.type==='dryer'){const g=outGroups(t);h+=`<div class="row2"><span>ব্যাচ / সিরিয়াল</span><b>#${dsn(t)}</b></div>${t.dryer?`<div class="row2"><span>ড্রায়ার</span><b>${esc(t.dryer)}</b></div>`:''}<div class="row2"><span>ধান</span><b>${esc(iname(t.itemId))}</b></div><div class="row2"><span>ঢালা</span><b class="num">${esc(qtyTxt(t))}</b></div><div class="row2"><span>প্রতি বস্তার দাম</span><b class="num">${tk(t.rate)}</b></div><div class="row2 big"><span>মোট টাকার ধান</span><b class="num">${tk((+t.bags||0)*(+t.rate||0))}</b></div>
    <h4 style="margin:12px 0 4px;color:var(--brand)">উৎপাদন ${t.outDate?'· '+fd(t.outDate):''}</h4>${(t.out||[]).length?(t.out.map(l=>`<div class="row2"><span>${esc(lname(l))}</span><b class="num">${f(l.bags)} ${esc(unit(l.itemId))}</b></div>`).join('')+(g.chal&&t.rate?`<div class="row2"><span>প্রতি বস্তা চালে ধানের দাম</span><b class="num">${tk(t.bags*t.rate/g.chal)}</b></div>`:'')):'<div class="row2"><span>এখনো উৎপাদন দেওয়া হয়নি</span><b></b></div>'}`}
   if(t.type==='adj')h+=`<div class="row2"><span>ধরন</span><b>${t.dir==='minus'?'স্টক কমানো (−)':'স্টক বাড়ানো (+)'}</b></div>`;
   if(t.type==='exp')h+=`<div class="row2"><span>খাত</span><b>${esc(t.cat)}</b></div>`;
@@ -867,8 +868,8 @@ function itemLedger(id,fr='',to='9999'){
   const sm={buyQ:0,buyA:0,sellQ:0,sellA:0,dryQ:0,dryA:0,millQ:0,adjQ:0};
   for(let k=T.length-1;k>=0;k--){const t=T[k];if(t.date>to)break;
     const add=(inQ,outQ,rate,amt,dsc)=>{q+=inQ-outQ;if(fr&&t.date<fr){prev=q;return}R.push({t,inQ,outQ,rate,amt,bal:q,dsc})};
-    if(t.type==='dryer'){if(t.itemId===id){const b=+t.bags||0;add(0,b,+t.rate||0,b*(+t.rate||0),(t.sn?'#'+t.sn+' ':'')+(t.dryer||'ড্রায়ার'));if(!fr||t.date>=fr){sm.dryQ+=b;sm.dryA+=b*(+t.rate||0)}}
-      for(const l of t.out||[])if(l.itemId===id){const b=+l.bags||0;add(b,0,0,0,'উৎপাদন '+(t.sn?'#'+t.sn+' ':'')+(t.dryer||'')+(t.outDate?' ('+fd(t.outDate)+')':''));if(!fr||t.date>=fr)sm.millQ+=b}continue}
+    if(t.type==='dryer'){if(t.itemId===id){const b=+t.bags||0;add(0,b,+t.rate||0,b*(+t.rate||0),('#'+dsn(t)+' ')+(t.dryer||'ড্রায়ার'));if(!fr||t.date>=fr){sm.dryQ+=b;sm.dryA+=b*(+t.rate||0)}}
+      for(const l of t.out||[])if(l.itemId===id){const b=+l.bags||0;add(b,0,0,0,'উৎপাদন '+('#'+dsn(t)+' ')+(t.dryer||'')+(t.outDate?' ('+fd(t.outDate)+')':''));if(!fr||t.date>=fr)sm.millQ+=b}continue}
     if(!t.lines)continue;
     for(const l of t.lines){if(l.itemId!==id)continue;const b=+l.bags||0,a=TR.includes(t.type)?lamt(l):0,r=TR.includes(t.type)?lrate(l):0,inn=!fr||t.date>=fr;
       if(t.type==='purchase'){add(b,0,r,a,pname(t));if(inn){sm.buyQ+=b;sm.buyA+=a}}
@@ -948,7 +949,7 @@ function pdfTx(id){
   const t=S.txn[id],tr=TR.includes(t.type),p=S.parties[t.partyId],cust=t.type==='sale'||t.type==='payin'||t.type==='sret';
   let h=pvHead(TY[t.type].memo)+`<div class="meta"><div>${t.partyId?`<b>${cust?'ক্রেতা':'বিক্রেতা'}:</b> ${esc(pname(t))}<br>${p?.phone?'মোবাইল: '+esc(p.phone)+'<br>':''}${p?.addr?esc(p.addr):''}`:''}</div><div style="text-align:right">${t.memo?'মেমো নং: <b>'+esc(t.memo)+'</b><br>':''}তারিখ: <b>${fd(t.date)}</b></div></div>`;
   if(t.lines)h+=`<table><tr><th>ক্রম</th><th>আইটেম</th><th class="n">পরিমাণ</th>${tr?'<th class="n">দর (৳)</th><th class="n">টাকা (৳)</th>':''}</tr>${t.lines.map((l,i)=>`<tr><td>${i+1}</td><td>${esc(lname(l))}</td><td class="n">${f(l.bags)} ${esc(unit(l.itemId))}</td>${tr?`<td class="n">${+l.rate?f(l.rate):''}</td><td class="n">${f(lamt(l))}</td>`:''}</tr>`).join('')}<tr><td></td><td><b>মোট</b></td><td class="n"><b>${esc(qtyTxt(t))}</b></td>${tr?`<td></td><td class="n"><b>${f(lsum(t))}</b></td>`:''}</tr></table>`;
-  if(t.type==='dryer')h+=`<table><tr><th>ব্যাচ</th><th>ড্রায়ার</th><th>ধান</th><th class="n">বস্তা</th><th class="n">প্রতি বস্তা (৳)</th><th class="n">মোট টাকা (৳)</th></tr><tr><td>${t.sn?'#'+esc(t.sn):''}</td><td>${esc(t.dryer)}</td><td>${esc(iname(t.itemId))}</td><td class="n">${f(t.bags)}</td><td class="n">${f(t.rate)}</td><td class="n">${f((+t.bags||0)*(+t.rate||0))}</td></tr></table>${(t.out||[]).length?`<h4>উৎপাদন (${fd(t.outDate)})</h4><table><tr><th>আইটেম</th><th class="n">পরিমাণ</th></tr>${t.out.map(l=>`<tr><td>${esc(lname(l))}</td><td class="n">${f(l.bags)} ${esc(unit(l.itemId))}</td></tr>`).join('')}</table>`:''}`;
+  if(t.type==='dryer')h+=`<table><tr><th>ব্যাচ</th><th>ড্রায়ার</th><th>ধান</th><th class="n">বস্তা</th><th class="n">প্রতি বস্তা (৳)</th><th class="n">মোট টাকা (৳)</th></tr><tr><td>#${dsn(t)}</td><td>${esc(t.dryer)}</td><td>${esc(iname(t.itemId))}</td><td class="n">${f(t.bags)}</td><td class="n">${f(t.rate)}</td><td class="n">${f((+t.bags||0)*(+t.rate||0))}</td></tr></table>${(t.out||[]).length?`<h4>উৎপাদন (${fd(t.outDate)})</h4><table><tr><th>আইটেম</th><th class="n">পরিমাণ</th></tr>${t.out.map(l=>`<tr><td>${esc(lname(l))}</td><td class="n">${f(l.bags)} ${esc(unit(l.itemId))}</td></tr>`).join('')}</table>`:''}`;
   if(tr){h+=`<div class="tot">${+t.disc?`<div><span>উপমোট</span><span>${tk(lsum(t))}</span></div><div><span>${t.disc>0?'ছাড়':'অতিরিক্ত'}</span><span>${tk(Math.abs(t.disc))}</span></div>`:''}<div class="g"><span>মোট</span><span>${tk(ttotal(t))}</span></div><div><span>${t.type==='sale'?'জমা':t.type==='sret'?'নগদ ফেরত':'পরিশোধ'}</span><span>${tk(t.paid)}</span></div><div class="g"><span>এই মেমোর বাকি</span><span>${tk(ttotal(t)-(+t.paid||0))}</span></div>${t.partyId?(()=>{const pv=prevBal(t),nb=pv+pdelta(t),lb=v=>Math.abs(v)<0.5?'':v>0?' (পাবো)':' (দেবো)';return`<div><span>পূর্বের জের${lb(pv)}</span><span>${tk(Math.abs(pv))}</span></div><div class="g"><span>মোট ব্যালেন্স${lb(nb)}</span><span>${tk(Math.abs(nb))}</span></div>`})():''}</div>`}
   if(['payin','payout','exp'].includes(t.type)){h+=`<table><tr><th>বিবরণ</th><th class="n">টাকা (৳)</th></tr><tr><td>${esc(t.type==='exp'?t.cat:TY[t.type].n)}${t.note?' — '+esc(t.note):''}</td><td class="n">${f(t.amount)}</td></tr></table>${t.partyId?`<div class="tot">${(()=>{const pv=prevBal(t),nb=pv+pdelta(t),lb=v=>Math.abs(v)<0.5?'':v>0?' (পাবো)':' (দেবো)';return`<div><span>পূর্বের জের${lb(pv)}</span><span>${tk(Math.abs(pv))}</span></div><div><span>এই লেনদেন</span><span>${tk(t.amount)}</span></div><div class="g"><span>মোট ব্যালেন্স${lb(nb)}</span><span>${tk(Math.abs(nb))}</span></div>`})()}</div>`:''}`}
   if(t.note&&t.type!=='exp')h+=`<p>নোট: ${esc(t.note)}</p>`;
@@ -1538,7 +1539,7 @@ function dryerStats(name,fr='0000',to='9999'){
 function batches(noQ){
   const[a,b]=getRange('d'),dn=$('#dD').value,q=noQ?'':$('#dQ').value.trim().toLowerCase();
   return Object.values(S.txn).filter(t=>t.type==='dryer'&&t.date>=a&&t.date<=b&&(!dn||t.dryer===dn)&&(!q||iname(t.itemId).toLowerCase().includes(q)))
-   .sort((x,y)=>(parseInt(x.sn)||1e9)-(parseInt(y.sn)||1e9)||x.date.localeCompare(y.date)||(x.ts||'').localeCompare(y.ts||''));
+   .sort((x,y)=>(+dsn(x))-(+dsn(y)));
 }
 function batchSum(B){const s={n:B.length,pq:0,pc:0,chal:0,khud:0,palish:0,other:0,cq:0,cc:0,pending:0};
   for(const t of B){const b=+t.bags||0,c=b*(+t.rate||0);s.pq+=b;s.pc+=c;if(!(t.out||[]).length){s.pending++;continue}const g=outGroups(t);s.chal+=g.chal;s.khud+=g.khud;s.palish+=g.palish;s.other+=g.other;if(g.chal){s.cq+=g.chal;s.cc+=c}}
@@ -1551,7 +1552,7 @@ function drawDryers(){$('#dImp').innerHTML=dryImpCard();
   const C=new Map();for(const t of batches(true)){const k=t.itemId;if(!C.has(k))C.set(k,[]);C.get(k).push(t)}
   $('#dCat').innerHTML=[...C.entries()].sort((x,y)=>y[1].length-x[1].length).map(([id,L])=>{const x=batchSum(L),n=iname(id),on=q&&n.toLowerCase().includes(q.toLowerCase());
     return`<button class="dct ${on?'on':''}" data-dcat="${esc(n)}"><b>${esc(n)}</b><span>${x.n}টি ড্রায়ার · ${f(x.pq)} বস্তা · ${tk(x.pc)}</span><span>চাল ${f(x.chal)} · খুদ ${f(x.khud)} · পালিস ${f(x.palish)}</span></button>`}).join('')||'<div class="empty" style="grid-column:1/-1">এই সময়ে কোনো ড্রায়ার নেই</div>';
-  $('#dList').innerHTML=B.map(t=>{const g=outGroups(t),done=(t.out||[]).length;return`<div class="bc" data-tx="${esc(t.id)}"><div class="sn">${t.sn?esc(t.sn):'—'}</div>
+  $('#dList').innerHTML=B.map(t=>{const g=outGroups(t),done=(t.out||[]).length;return`<div class="bc" data-tx="${esc(t.id)}"><div class="sn">${dsn(t)}</div>
    <div class="h"><b>${esc(iname(t.itemId))} · ${esc(t.dryer||'ড্রায়ার')}</b>${done?'<span class="badge b-paid">উৎপাদন হয়েছে</span>':'<span class="badge b-unpaid">উৎপাদন বাকি</span>'}</div>
    <div class="l"><span>ঢালা ${fd(t.date)}:</span> <b>${f(t.bags)} বস্তা</b> · ${tk((+t.bags||0)*(+t.rate||0))}</div>
    ${done?`<div class="l"><span>উৎপাদন ${fd(t.outDate)}:</span><div class="o">${g.chal?`<b>চাল ${f(g.chal)}</b>`:''}${g.khud?`<b>খুদ ${f(g.khud)}</b>`:''}${g.palish?`<b>পালিস ${f(g.palish)}</b>`:''}${g.other?`<b>অন্যান্য ${f(g.other)}</b>`:''}</div></div>`:`<div><button class="btn" data-edtx="${esc(t.id)}" style="min-height:40px">+ উৎপাদন যোগ করুন</button></div>`}</div>`}).join('')||'<div class="empty">কোনো ড্রায়ার ব্যাচ পাওয়া যায়নি। "+ ধান ঢালা" চেপে শুরু করুন।</div>';
@@ -1565,7 +1566,7 @@ function dryerManage(){
 function pdfDryers(){
   const B=batches(),s=batchSum(B);if(!B.length)return toast('এই মাসে কোনো ব্যাচ নেই');
   const ml=rangeTxt('d')+($('#dQ').value.trim()?' · '+$('#dQ').value.trim():''),dl=$('#dD').value;
-  const rows=B.map(t=>{const g=outGroups(t);return`<tr><td>${esc(t.sn||'')}</td><td>${fd(t.date)}</td><td>${esc(t.dryer||'')}</td><td>${esc(iname(t.itemId))}</td><td class="n">${f(t.bags)}</td><td class="n">${f((+t.bags||0)*(+t.rate||0))}</td><td>${t.outDate?fd(t.outDate):'বাকি'}</td><td class="n">${g.chal?f(g.chal):''}</td><td class="n">${g.khud?f(g.khud):''}</td><td class="n">${g.palish?f(g.palish):''}</td></tr>`});
+  const rows=B.map(t=>{const g=outGroups(t);return`<tr><td>${dsn(t)}</td><td>${fd(t.date)}</td><td>${esc(t.dryer||'')}</td><td>${esc(iname(t.itemId))}</td><td class="n">${f(t.bags)}</td><td class="n">${f((+t.bags||0)*(+t.rate||0))}</td><td>${t.outDate?fd(t.outDate):'বাকি'}</td><td class="n">${g.chal?f(g.chal):''}</td><td class="n">${g.khud?f(g.khud):''}</td><td class="n">${g.palish?f(g.palish):''}</td></tr>`});
   rows.push(`<tr class="gh"><td></td><td>মোট</td><td></td><td></td><td class="n">${f(s.pq)}</td><td class="n">${f(s.pc)}</td><td></td><td class="n">${f(s.chal)}</td><td class="n">${f(s.khud)}</td><td class="n">${f(s.palish)}</td></tr>`);
   const head=pvHead('ড্রায়ার ও উৎপাদনের হিসাব')+`<div class="meta"><div>${esc(dl||'সব ড্রায়ার')}</div><div>${esc(ml)}</div></div><div class="ps"><span>ব্যাচ: <b>${s.n}</b></span><span>ঢালা ধান: <b>${f(s.pq)} বস্তা</b></span><span>ধানের দাম: <b>${tk(s.pc)}</b></span><span>চাল: <b>${f(s.chal)}</b></span><span>খুদ: <b>${f(s.khud)}</b></span><span>পালিস: <b>${f(s.palish)}</b></span>${s.cq?`<span>প্রতি বস্তা চালে ধানের দাম: <b>${tk(s.cc/s.cq)}</b></span>`:''}</div>`;
   pdf(paged(head,'<tr><th>ক্রম</th><th>ঢালার তারিখ</th><th>ড্রায়ার</th><th>ধান</th><th class="n">বস্তা</th><th class="n">টাকা</th><th>উৎপাদন</th><th class="n">চাল</th><th class="n">খুদ</th><th class="n">পালিস</th></tr>',rows,'',24,30),fname(`ড্রায়ার-${ml}-${dl}`)+'.pdf');
