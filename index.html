@@ -1456,18 +1456,22 @@ function splitTargets(iid){return Object.values(S.txn).filter(t=>t.type==='dryer
 function splitSheet(){
   const C=splitCands(),td=today();
   open(hd('খুদ/পালিস Add Stock → ড্রায়ারের উৎপাদন')+`<p style="margin:0 0 10px;font-size:14px;color:var(--mute)">টিক দেওয়া Add Stock-গুলো সেই সব ড্রায়ার ব্যাচে সমান ভাগে উৎপাদন হিসেবে বসবে, যেখানে উৎপাদন হয়েছে কিন্তু ওই আইটেম দেখানো নেই। তারপর Add Stock থেকে সরে যাবে — স্টক ডাবল হবে না।</p>
-   <div id="spL">${C.map((c,k)=>{const n=splitTargets(c.l.itemId).length;return`<label class="card" style="display:flex;gap:10px;align-items:center;margin-bottom:8px;cursor:pointer"><input type="checkbox" data-sp="${k}" ${c.t.date===td?'checked':''} style="width:22px;min-height:22px"><span style="flex:1"><b>${esc(iname(c.l.itemId))}</b> — ${f(c.l.bags)} ${esc(unit(c.l.itemId))}<br><small style="color:var(--mute)">Add Stock ${fd(c.t.date)} · ভাগ হবে ${n}টি ব্যাচে${n?` (প্রতিটায় প্রায় ${f(Math.floor(+c.l.bags/n))})`:''}</small></span></label>`}).join('')||'<div class="empty">খুদ/পালিসের কোনো Add Stock পাওয়া যায়নি</div>'}</div>
+   <div id="spL">${C.map((c,k)=>{const n=splitTargets(c.l.itemId).length,tg=(FIXT.find(([r])=>r.test(iname(c.l.itemId)))||[])[1];return`<div class="card" style="margin-bottom:8px"><label style="display:flex;gap:10px;align-items:center;cursor:pointer"><input type="checkbox" data-sp="${k}" ${c.t.date===td?'checked':''} style="width:22px;min-height:22px"><span style="flex:1"><b>${esc(iname(c.l.itemId))}</b> — Add Stock ${f(c.l.bags)} ${esc(unit(c.l.itemId))}<br><small style="color:var(--mute)">${fd(c.t.date)} · ${n}টি ব্যাচে ভাগ হবে · এখন স্টক ${f(stock()[c.l.itemId]||0)}</small></span></label>
+     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;align-items:end"><label style="font-size:13px">সব শেষে স্টক থাকবে<input type="number" inputmode="decimal" data-spt="${k}" value="${tg??''}" placeholder="খালি = পুরোটা ভাগ"></label><small data-sps="${k}" style="color:var(--mute)"></small></div></div>`}).join('')||'<div class="empty">খুদ/পালিসের কোনো Add Stock পাওয়া যায়নি</div>'}</div>
    <div class="err" id="spMsg"></div><div class="foot"><button class="btn" data-close>বাতিল</button><button class="btn pr" id="spGo">ভাগ করে বসান</button></div>`,true);
-  $('#spGo').onclick=()=>splitApply(C);
+  const amt=k=>{const c=C[k],el=document.querySelector(`[data-spt="${k}"]`),v=el&&el.value!==''?+el.value:null;if(v==null)return +c.l.bags;return Math.round((+c.l.bags-((stock()[c.l.itemId]||0)-v))*1000)/1000};
+  const upd=()=>C.forEach((c,k)=>{const e=document.querySelector(`[data-sps="${k}"]`);if(!e)return;const a=amt(k),n=splitTargets(c.l.itemId).length;e.innerHTML=a<0?'<span class="neg">স্টক এমনিতেই কম পড়বে</span>':`<b>${f(a)}</b> বস্তা ভাগ হবে${n?` (প্রতিটায় ~${f(Math.floor(a/n))})`:''}`});
+  document.querySelectorAll('[data-spt]').forEach(el=>el.oninput=upd);upd();
+  $('#spGo').onclick=()=>splitApply(C,amt);
 }
-async function splitApply(C){
-  if(LVL()!=='edit')return noPerm();const sel=[...document.querySelectorAll('[data-sp]:checked')].map(x=>C[+x.dataset.sp]);
+async function splitApply(C,amt){
+  if(LVL()!=='edit')return noPerm();const sel=[...document.querySelectorAll('[data-sp]:checked')].map(x=>+x.dataset.sp).map(k=>({...C[k],amt:amt?Math.max(0,amt(k)):+C[k].l.bags}));
   if(!sel.length)return $('#spMsg').textContent='অন্তত একটা বাছুন';
   const now=new Date().toISOString(),D={},rmL={};let nb=0,ni=0;
   const g=id=>D[id]||(D[id]={...S.txn[id],out:(S.txn[id].out||[]).map(o=>({...o}))});
   const done=new Set();
   for(const c of sel){const iid=c.l.itemId,T=splitTargets(iid).filter(t=>!(D[t.id]&&D[t.id].out.some(o=>o.itemId===iid)));if(!T.length)continue;
-    const tot=+c.l.bags,n=T.length,base=Math.floor(tot/n);let rem=Math.round((tot-base*n)*1000)/1000;
+    const tot=c.amt,n=T.length,base=Math.floor(tot/n);let rem=Math.round((tot-base*n)*1000)/1000;
     T.forEach((t,k)=>{let b=base;if(rem>=1){b+=1;rem-=1}else if(k===n-1&&rem>0){b=Math.round((b+rem)*1000)/1000;rem=0}if(b>0){g(t.id).out.push({itemId:iid,name:iname(iid),bags:b});done.add(t.id)}});
     (rmL[c.t.id]=rmL[c.t.id]||[]).push(c.j);ni++}
   const w=x=>{const c=clean(x);LIVE.txn[c.id]=c;db.collection('txn').doc(c.id).set(c).catch(fail)};
