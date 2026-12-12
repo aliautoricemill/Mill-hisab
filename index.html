@@ -1477,6 +1477,34 @@ async function splitApply(C){
   merge('txn');render();close();toast(`${ni}টি Add Stock ${nb}টি ব্যাচের উৎপাদনে ভাগ করে বসানো হয়েছে ✓`,4500);
 }
 document.addEventListener('click',e=>{if(e.target.closest('#spOpen'))splitSheet()});
+
+/* ---------- খুদ/পালিসের স্টক মিলানো: বাড়তিটা ড্রায়ারের উৎপাদন থেকে গড়ে কমানো ---------- */
+const FIXT=[[/১\s*নং\s*খুদ/,6],[/২\s*নং\s*খুদ/,12],[/কালোমাছি/,8],[/টনার/,51]];
+function fixSheet(){
+  const st=stock(),FO=fixedOut();
+  open(hd('খুদ/পালিসের স্টক মিলিয়ে নিন')+`<p style="margin:0 0 10px;font-size:14px;color:var(--mute)">"থাকবে" ঘরে আসল স্টক লিখুন। বাড়তি যা আছে, সেটা যে ড্রায়ার ব্যাচগুলোতে ওই আইটেমের উৎপাদন আছে সেগুলো থেকে সমান ভাগে (গড় করে) কমানো হবে। ঘর খালি রাখলে ওই আইটেমে কিছু হবে না।</p>
+   ${FO.map(i=>{const t=(FIXT.find(([r])=>r.test(i.name))||[])[1],n=Object.values(S.txn).filter(x=>x.type==='dryer'&&(x.out||[]).some(o=>o.itemId===i.id)).length;return`<div class="card" style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${esc(i.name)}</b><span style="white-space:nowrap">এখন <b>${f(st[i.id]||0)}</b> ${esc(i.unit||'বস্তা')}</span></div>
+     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;align-items:end"><label style="font-size:13px">থাকবে<input type="number" inputmode="decimal" data-fxt="${esc(i.id)}" value="${t??''}"></label><small data-fxs="${esc(i.id)}" style="color:var(--mute)"></small></div><small style="color:var(--mute)">${n}টি ব্যাচে এই আইটেমের উৎপাদন আছে</small></div>`}).join('')}
+   <div class="err" id="fxMsg"></div><div class="foot"><button class="btn" data-close>বাতিল</button><button class="btn pr" id="fxGo">স্টক মিলিয়ে দিন</button></div>`,true);
+  const upd=()=>{for(const el of document.querySelectorAll('[data-fxt]')){const id=el.dataset.fxt,s2=document.querySelector(`[data-fxs="${id}"]`),v=el.value===''?null:+el.value,ex=v==null?0:(st[id]||0)-v;
+    s2.innerHTML=v==null?'':ex>0.0001?`<b class="neg">${f(ex)} কমবে</b>`:ex<-0.0001?`<span class="neg">স্টক এর চেয়ে কম আছে, কিছু হবে না</span>`:'ঠিক আছে'}};
+  document.querySelectorAll('[data-fxt]').forEach(el=>el.oninput=upd);upd();
+  $('#fxGo').onclick=fixApply;
+}
+function fixApply(){
+  if(LVL()!=='edit')return noPerm();const st=stock(),now=new Date().toISOString(),D={};let tot=0,ni=0;const sh=[];
+  for(const el of document.querySelectorAll('[data-fxt]')){if(el.value==='')continue;const id=el.dataset.fxt;let ex=Math.round(((st[id]||0)-(+el.value))*1000)/1000;if(ex<=0)continue;
+    const B=Object.values(S.txn).filter(x=>x.type==='dryer'&&(x.out||[]).some(o=>o.itemId===id)).sort((a,b)=>(+dsn(a))-(+dsn(b)));if(!B.length){sh.push(iname(id));continue}
+    let left=ex,pool=B.slice();
+    while(left>0.0001&&pool.length){const share=Math.floor(left/pool.length)||Math.min(1,left);const next=[];
+      for(const t of pool){if(left<=0.0001)break;const x=D[t.id]||(D[t.id]={...t,out:t.out.map(o=>({...o}))}),o=x.out.find(o=>o.itemId===id);const take=Math.min(share,+o.bags,left);o.bags=Math.round((+o.bags-take)*1000)/1000;left=Math.round((left-take)*1000)/1000;if(o.bags>0)next.push(t)}
+      pool=next}
+    tot+=ex-left;ni++;if(left>0.0001)sh.push(iname(id)+' ('+f(left)+' কমানো যায়নি)')}
+  if(!ni)return $('#fxMsg').textContent='কমানোর মতো কিছু নেই';
+  for(const x of Object.values(D)){x.out=x.out.filter(o=>+o.bags>0);x.edited=now;const c=clean(x);LIVE.txn[c.id]=c;db.collection('txn').doc(c.id).set(c).catch(fail)}
+  merge('txn');render();close();toast(`${ni}টি আইটেমের স্টক মিলানো হয়েছে ✓ (${Object.keys(D).length}টি ব্যাচ থেকে মোট ${f(tot)} কমানো)${sh.length?' · '+sh.join(', '):''}`,6000);
+}
+document.addEventListener('click',e=>{if(e.target.closest('#fxOpen'))fixSheet()});
 /* ---------- পিরিয়ড ---------- */
 const PER=[['all','সব সময়'],['t','আজ'],['w','গত ৭ দিন'],['m','এই মাস'],['lm','গত মাস'],['y','এই বছর'],['c','নিজে বাছাই']];
 function perRange(p){const d=new Date(),Y=d.getFullYear(),M=d.getMonth();switch(p){case't':return[today(),today()];case'w':{const s=new Date(Y,M,d.getDate()-6);return[ymd(s),today()]}case'm':return[ymd(new Date(Y,M,1)),ymd(new Date(Y,M+1,0))];case'lm':return[ymd(new Date(Y,M-1,1)),ymd(new Date(Y,M,0))];case'y':return[ymd(new Date(Y,0,1)),ymd(new Date(Y,11,31))];case'all':return['','']}return null}
@@ -1611,7 +1639,7 @@ function batches(noQ){
 function batchSum(B){const s={n:B.length,pq:0,pc:0,chal:0,khud:0,palish:0,other:0,cq:0,cc:0,pending:0};
   for(const t of B){const b=+t.bags||0,c=b*(+t.rate||0);s.pq+=b;s.pc+=c;if(!(t.out||[]).length){s.pending++;continue}const g=outGroups(t);s.chal+=g.chal;s.khud+=g.khud;s.palish+=g.palish;s.other+=g.other;if(g.chal){s.cq+=g.chal;s.cc+=c}}
   return s}
-function drawDryers(){if(S.cfg.prodImp1&&!S.cfg.prodImp3&&!S.cfg.prodFix2)setTimeout(prodFix,0);$('#dImp').innerHTML=dryImpCard()+prodImpCard()+(LVL()==='edit'&&splitCands().length?`<button class="btn" id="spOpen" style="width:100%;min-height:46px;margin-bottom:10px;border:2px dashed #c98a12">📦 খুদ/পালিসের Add Stock ড্রায়ারে ভাগ করুন</button>`:'');
+function drawDryers(){if(S.cfg.prodImp1&&!S.cfg.prodImp3&&!S.cfg.prodFix2)setTimeout(prodFix,0);$('#dImp').innerHTML=dryImpCard()+prodImpCard()+(LVL()==='edit'?`<button class="btn" id="fxOpen" style="width:100%;min-height:46px;margin-bottom:10px;border:2px dashed #0e5c73">⚖ খুদ/পালিসের স্টক মিলিয়ে নিন</button>`:'')+(LVL()==='edit'&&splitCands().length?`<button class="btn" id="spOpen" style="width:100%;min-height:46px;margin-bottom:10px;border:2px dashed #c98a12">📦 খুদ/পালিসের Add Stock ড্রায়ারে ভাগ করুন</button>`:'');
   const cd=$('#dD').value;
   $('#dD').innerHTML='<option value="">সব ড্রায়ার</option>'+dryerNames().map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');$('#dD').value=cd;
   const B=batches(),s=batchSum(B),q=$('#dQ').value.trim();
