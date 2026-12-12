@@ -1489,11 +1489,25 @@ function fixSheet(){
   open(hd('খুদ/পালিসের স্টক মিলিয়ে নিন')+`<p style="margin:0 0 10px;font-size:14px;color:var(--mute)">"থাকবে" ঘরে আসল স্টক লিখুন। বাড়তি যা আছে, সেটা যে ড্রায়ার ব্যাচগুলোতে ওই আইটেমের উৎপাদন আছে সেগুলো থেকে সমান ভাগে (গড় করে) কমানো হবে। ঘর খালি রাখলে ওই আইটেমে কিছু হবে না।</p>
    ${FO.map(i=>{const t=(FIXT.find(([r])=>r.test(i.name))||[])[1],n=Object.values(S.txn).filter(x=>x.type==='dryer'&&(x.out||[]).some(o=>o.itemId===i.id)).length;return`<div class="card" style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${esc(i.name)}</b><span style="white-space:nowrap">এখন <b>${f(st[i.id]||0)}</b> ${esc(i.unit||'বস্তা')}</span></div>
      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;align-items:end"><label style="font-size:13px">থাকবে<input type="number" inputmode="decimal" data-fxt="${esc(i.id)}" value="${t??''}"></label><small data-fxs="${esc(i.id)}" style="color:var(--mute)"></small></div><small style="color:var(--mute)">${n}টি ব্যাচে এই আইটেমের উৎপাদন আছে</small></div>`}).join('')}
+   <div class="card" style="margin:10px 0;background:#f3f8ff"><b>নতুন উৎপাদন হওয়া ব্যাচে খুদ/পালিস নেই?</b><div style="font-size:13px;color:var(--mute);margin:4px 0 8px">যেসব ব্যাচে চাল উৎপাদন আছে কিন্তু খুদ/পালিস নেই, সেগুলোতেও সমান ভাগ বসবে। ভাগ বসানো ব্যাচগুলো থেকে একটু করে কমে আসবে, তাই মোট স্টক একই থাকবে। আপনি নিজে হাতে যেসব ব্যাচে দিয়েছেন, সেগুলো বদলাবে না।</div><button class="btn" id="rbGo" style="width:100%">খালি ব্যাচেও সমান ভাগ করে দিন</button></div>
    <div class="err" id="fxMsg"></div><div class="foot"><button class="btn" data-close>বাতিল</button><button class="btn pr" id="fxGo">স্টক মিলিয়ে দিন</button></div>`,true);
   const upd=()=>{for(const el of document.querySelectorAll('[data-fxt]')){const id=el.dataset.fxt,s2=document.querySelector(`[data-fxs="${id}"]`),v=el.value===''?null:+el.value,ex=v==null?0:(st[id]||0)-v;
     s2.innerHTML=v==null?'':ex>0.0001?`<b class="neg">${f(ex)} কমবে</b>`:ex<-0.0001?`<span class="neg">স্টক এর চেয়ে কম আছে, কিছু হবে না</span>`:'ঠিক আছে'}};
   document.querySelectorAll('[data-fxt]').forEach(el=>el.oninput=upd);upd();
-  $('#fxGo').onclick=fixApply;
+  $('#fxGo').onclick=fixApply;$('#rbGo').onclick=rebalance;
+}
+function rebalance(){
+  if(LVL()!=='edit')return noPerm();const now=new Date().toISOString(),D={};let ni=0,nb=new Set();
+  const P=Object.values(S.txn).filter(t=>t.type==='dryer'&&(t.out||[]).some(o=>S.items[o.itemId]?.kind==='chal')).sort((a,b)=>(+dsn(a))-(+dsn(b)));
+  for(const it of fixedOut()){const id=it.id,has=P.filter(t=>t.out.some(o=>o.itemId===id)),lack=P.filter(t=>!t.out.some(o=>o.itemId===id));if(!lack.length||!has.length)continue;
+    const cnt={};for(const t of has){const v=Math.round(+t.out.find(o=>o.itemId===id).bags);cnt[v]=(cnt[v]||0)+1}
+    const mode=+Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0][0],pool=has.filter(t=>Math.abs(+t.out.find(o=>o.itemId===id).bags-mode)<=1);if(pool.length<3)continue;
+    const tot=pool.reduce((s,t)=>s+(+t.out.find(o=>o.itemId===id).bags),0),all=[...pool,...lack].sort((a,b)=>(+dsn(a))-(+dsn(b))),n=all.length,base=Math.floor(tot/n);let rem=Math.round((tot-base*n)*1000)/1000;
+    all.forEach((t,k)=>{let b=base;if(rem>=1){b++;rem--}else if(k===n-1&&rem>0){b=Math.round((b+rem)*1000)/1000;rem=0}
+      const x=D[t.id]||(D[t.id]={...t,out:t.out.map(o=>({...o}))}),o=x.out.find(o=>o.itemId===id);if(o)o.bags=b;else if(b>0)x.out.push({itemId:id,name:iname(id),bags:b});nb.add(t.id)});ni++}
+  if(!ni)return $('#fxMsg').textContent='সব উৎপাদন হওয়া ব্যাচে আগেই খুদ/পালিস আছে';
+  for(const x of Object.values(D)){x.out=x.out.filter(o=>+o.bags>0);x.edited=now;const c=clean(x);LIVE.txn[c.id]=c;db.collection('txn').doc(c.id).set(c).catch(fail)}
+  merge('txn');render();close();toast(`${ni}টি আইটেম ${nb.size}টি ব্যাচে সমান করে ভাগ হয়েছে ✓ — স্টক একই আছে`,5000);
 }
 function fixApply(){
   if(LVL()!=='edit')return noPerm();const st=stock(),now=new Date().toISOString(),D={};let tot=0,ni=0;const sh=[];
