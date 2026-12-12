@@ -1510,6 +1510,22 @@ function rebalance(){
   merge('txn');render();close();toast(`${ni}টি আইটেম ${P.length}টি ড্রায়ারে সমান ভাগ হয়েছে ✓ — স্টক একই আছে${skip.length?' · বাদ (খুব কম): '+skip.join(', '):''}`,6000);
 }
 
+function fixAuto(){
+  if(S.cfg.stockFix1||LVL()!=='edit'||!Object.values(S.txn).some(t=>t.type==='dryer'))return;
+  const tg={};for(const i of fixedOut()){const t=(FIXT.find(([r])=>r.test(i.name))||[])[1];if(t!=null)tg[i.id]=t}
+  const r=fixCore(tg);if(!r.ni){if(!r.sh.length)putCfg({...S.cfg,stockFix1:true});return}putCfg({...S.cfg,stockFix1:true});
+  toast(`খুদ/পালিসের স্টক ঠিক করা হয়েছে ✓ — ১ নং ৬, ২ নং ১২, কালোমাছি ৮, হোয়াইটনার ৫১ (${r.nb}টি ড্রায়ার থেকে সমান ভাগে কমানো)`,7000);
+}
+function fixCore(tg){const st=stock(),now=new Date().toISOString(),D={};let tot=0,ni=0;const sh=[];
+  for(const[id,v]of Object.entries(tg)){let ex=Math.round(((st[id]||0)-v)*1000)/1000;if(ex<=0)continue;
+    const B=Object.values(S.txn).filter(x=>x.type==='dryer'&&(x.out||[]).some(o=>o.itemId===id)).sort((a,b)=>(+dsn(a))-(+dsn(b)));if(!B.length){sh.push(iname(id));continue}
+    let left=ex,pool=B.slice();
+    while(left>0.0001&&pool.length){const share=Math.floor(left/pool.length)||Math.min(1,left);const next=[];
+      for(const t of pool){if(left<=0.0001)break;const x=D[t.id]||(D[t.id]={...t,out:t.out.map(o=>({...o}))}),o=x.out.find(o=>o.itemId===id);const take=Math.min(share,+o.bags,left);o.bags=Math.round((+o.bags-take)*1000)/1000;left=Math.round((left-take)*1000)/1000;if(o.bags>0)next.push(t)}
+      pool=next}
+    tot+=ex-left;ni++;if(left>0.0001)sh.push(iname(id)+' ('+f(left)+' কমানো যায়নি)')}
+  for(const x of Object.values(D)){x.out=x.out.filter(o=>+o.bags>0);x.edited=now;const c=clean(x);LIVE.txn[c.id]=c;db.collection('txn').doc(c.id).set(c).catch(fail)}
+  if(ni){merge('txn');render()}return{ni,nb:Object.keys(D).length,tot,sh}}
 function fixApply(){
   if(LVL()!=='edit')return noPerm();const st=stock(),now=new Date().toISOString(),D={};let tot=0,ni=0;const sh=[];
   for(const el of document.querySelectorAll('[data-fxt]')){if(el.value==='')continue;const id=el.dataset.fxt;let ex=Math.round(((st[id]||0)-(+el.value))*1000)/1000;if(ex<=0)continue;
@@ -1658,7 +1674,7 @@ function batches(noQ){
 function batchSum(B){const s={n:B.length,pq:0,pc:0,chal:0,khud:0,palish:0,other:0,cq:0,cc:0,pending:0};
   for(const t of B){const b=+t.bags||0,c=b*(+t.rate||0);s.pq+=b;s.pc+=c;if(!(t.out||[]).length){s.pending++;continue}const g=outGroups(t);s.chal+=g.chal;s.khud+=g.khud;s.palish+=g.palish;s.other+=g.other;if(g.chal){s.cq+=g.chal;s.cc+=c}}
   return s}
-function drawDryers(){if(S.cfg.prodImp1&&!S.cfg.prodImp3&&!S.cfg.prodFix2)setTimeout(prodFix,0);$('#dImp').innerHTML=dryImpCard()+prodImpCard()+(LVL()==='edit'?`<button class="btn" id="fxOpen" style="width:100%;min-height:46px;margin-bottom:10px;border:2px dashed #0e5c73">⚖ খুদ/পালিসের স্টক মিলিয়ে নিন</button>`:'')+(LVL()==='edit'&&splitCands().length?`<button class="btn" id="spOpen" style="width:100%;min-height:46px;margin-bottom:10px;border:2px dashed #c98a12">📦 খুদ/পালিসের Add Stock ড্রায়ারে ভাগ করুন</button>`:'');
+function drawDryers(){if(!S.cfg.stockFix1)setTimeout(fixAuto,0);if(S.cfg.prodImp1&&!S.cfg.prodImp3&&!S.cfg.prodFix2)setTimeout(prodFix,0);$('#dImp').innerHTML=dryImpCard()+prodImpCard()+(LVL()==='edit'?`<button class="btn" id="fxOpen" style="width:100%;min-height:46px;margin-bottom:10px;border:2px dashed #0e5c73">⚖ খুদ/পালিসের স্টক মিলিয়ে নিন</button>`:'')+(LVL()==='edit'&&splitCands().length?`<button class="btn" id="spOpen" style="width:100%;min-height:46px;margin-bottom:10px;border:2px dashed #c98a12">📦 খুদ/পালিসের Add Stock ড্রায়ারে ভাগ করুন</button>`:'');
   const cd=$('#dD').value;
   $('#dD').innerHTML='<option value="">সব ড্রায়ার</option>'+dryerNames().map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');$('#dD').value=cd;
   const B=batches(),s=batchSum(B),q=$('#dQ').value.trim();
