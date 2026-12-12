@@ -1814,9 +1814,10 @@ const RF={
       for(const[id,q]of d.out)rows.push(`<tr><td style="padding-left:20px">উৎপাদন: ${esc(iname(id))}</td><td class="n">${f(q)} ${esc(unit(id))}</td><td></td></tr>`);
       if(d.rq&&d.pc)rows.push(`<tr><td style="padding-left:20px"><small>প্রতি বস্তা চালে ধানের খরচ</small></td><td></td><td class="n">${f(d.pc/d.rq)}</td></tr>`)}
     return{sum:[['ঢালা ধান',f(pq)+' বস্তা'],['ধানের খরচ',tk(pc)],['চাল হয়েছে',f(rq)+' বস্তা'],['প্রতি বস্তা চালে',rq&&pc?tk(pc/rq):'—']],th:'<tr><th>ড্রায়ার / বিবরণ</th><th class="n">পরিমাণ</th><th class="n">টাকা</th></tr>',rows,note:rows.length?'':'এই সময়ে ড্রায়ারের কোনো এন্ট্রি নেই।'}},
-  mill:(a,b)=>{const M=new Map();let tq=0;for(const id in S.txn){const t=S.txn[id];const od=t.type==='dryer'?(t.outDate||t.date):t.date;if((t.type!=='mill'&&t.type!=='dryer')||od<a||od>b)continue;for(const l of(t.type==='dryer'?t.out:t.lines)||[]){const x=M.get(l.itemId)||{q:0,by:new Map()};x.q+=+l.bags||0;const dn=t.dryer||'(ড্রায়ার ছাড়া)';x.by.set(dn,(x.by.get(dn)||0)+(+l.bags||0));M.set(l.itemId,x);tq+=+l.bags||0}}
-    const rows=[];for(const[id,x]of[...M.entries()].sort((p,q)=>q[1].q-p[1].q)){rows.push(`<tr class="gh" data-item="${esc(id)}"><td>${esc(iname(id))}</td><td class="n">${f(x.q)} ${esc(unit(id))}</td></tr>`);for(const[dn,q]of x.by)rows.push(`<tr><td style="padding-left:20px">${esc(dn)}</td><td class="n">${f(q)}</td></tr>`)}
-    return{sum:[['আইটেম',M.size],['মোট উৎপাদন',f(tq)]],th:'<tr><th>আইটেম / ড্রায়ার</th><th class="n">পরিমাণ</th></tr>',rows}}
+  mill:(a,b)=>{const M=new Map(),K={chal:0,khud:0,palish:0};for(const id in S.txn){const t=S.txn[id];const od=t.type==='dryer'?(t.outDate||t.date):t.date;if((t.type!=='mill'&&t.type!=='dryer')||od<a||od>b)continue;
+      for(const l of(t.type==='dryer'?t.out:t.lines)||[]){const x=M.get(l.itemId)||{q:0,n:new Set()};x.q+=+l.bags||0;x.n.add(t.id);M.set(l.itemId,x);const k=S.items[l.itemId]?.kind;if(k in K&&unit(l.itemId)==='বস্তা')K[k]+=+l.bags||0}}
+    const ko={chal:1,khud:2,palish:3},rows=[...M.entries()].sort((p,q)=>(ko[S.items[p[0]]?.kind]||9)-(ko[S.items[q[0]]?.kind]||9)||q[1].q-p[1].q).map(([id,x])=>`<tr data-item="${esc(id)}"><td>${esc(iname(id))}<br><small>${esc(KIND[S.items[id]?.kind]||'')}</small></td><td class="n">${x.n.size}</td><td class="n">${f(x.q)} ${esc(unit(id))}</td></tr>`);
+    return{sum:[['চাল',f(K.chal)+' বস্তা'],['খুদ',f(K.khud)+' বস্তা'],['পালিস',f(K.palish)+' বস্তা'],['আইটেম',M.size]],th:'<tr><th>আইটেম</th><th class="n">ড্রায়ার</th><th class="n">উৎপাদন</th></tr>',rows}}
 };
 function runReport(){
   const[a,b]=getRange('r');let r;try{r=RF[rCur](a,b)}catch(x){console.error(x);r={sum:[],th:'',rows:[],note:'রিপোর্ট তৈরি করা যায়নি'}}
