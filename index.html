@@ -1674,7 +1674,7 @@ function batches(noQ){
 function batchSum(B){const s={n:B.length,pq:0,pc:0,chal:0,khud:0,palish:0,other:0,cq:0,cc:0,pending:0};
   for(const t of B){const b=+t.bags||0,c=b*(+t.rate||0);s.pq+=b;s.pc+=c;if(!(t.out||[]).length){s.pending++;continue}const g=outGroups(t);s.chal+=g.chal;s.khud+=g.khud;s.palish+=g.palish;s.other+=g.other;if(g.chal){s.cq+=g.chal;s.cc+=c}}
   return s}
-function drawDryers(){if(!S.cfg.stockFix1)setTimeout(fixAuto,0);if(S.cfg.prodImp1&&!S.cfg.prodImp3&&!S.cfg.prodFix2)setTimeout(prodFix,0);$('#dImp').innerHTML=dryImpCard()+prodImpCard()+(LVL()==='edit'?`<button class="btn" id="fxOpen" style="width:100%;min-height:46px;margin-bottom:10px;border:2px dashed #0e5c73">⚖ খুদ/পালিসের স্টক মিলিয়ে নিন</button>`:'')+(LVL()==='edit'&&splitCands().length?`<button class="btn" id="spOpen" style="width:100%;min-height:46px;margin-bottom:10px;border:2px dashed #c98a12">📦 খুদ/পালিসের Add Stock ড্রায়ারে ভাগ করুন</button>`:'');
+function drawDryers(){if(!S.cfg.stockFix1)setTimeout(fixAuto,0);if(S.cfg.prodImp1&&!S.cfg.prodImp3&&!S.cfg.prodFix2)setTimeout(prodFix,0);$('#dImp').innerHTML=dryImpCard()+prodImpCard();
   const cd=$('#dD').value;
   $('#dD').innerHTML='<option value="">সব ড্রায়ার</option>'+dryerNames().map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');$('#dD').value=cd;
   const B=batches(),s=batchSum(B),q=$('#dQ').value.trim();
